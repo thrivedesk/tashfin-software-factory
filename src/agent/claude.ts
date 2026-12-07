@@ -5,7 +5,7 @@
  */
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { adminFacts, restoreAdmin, wrap } from './sandbox.ts';
+import { adminChanged, adminFacts, restoreAdmin, wrap } from './sandbox.ts';
 import type { Config } from '../config/types.ts';
 import { TOOL_ROOT } from '../core/paths.ts';
 import { sleep } from '../core/sh.ts';
@@ -104,7 +104,7 @@ async function call(s: Session, prompt: string, resume: boolean): Promise<{ text
   const sessionEnv = { ...s.env, CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: String(5 * 3600_000) };
   const boxed = wrap(s.cfg, args, { cwd: s.cwd, run: s.run, env: sessionEnv });
   if (boxed && !resume) s.log('sandbox', { image: s.cfg.sandbox!.image, network: s.cfg.sandbox!.network, docker_socket: s.cfg.sandbox!.docker_socket });
-  const before = boxed ? adminFacts(s.cwd) : '';
+  const before = boxed ? adminFacts(s.cwd) : undefined;
   const proc = Bun.spawn(boxed?.argv ?? args, { cwd: s.cwd, env: boxed?.env ?? ({ ...process.env, ...sessionEnv } as Record<string, string>), stdout: 'pipe', stderr: 'pipe' });
   if (boxed) proc.exited.finally(() => boxed.cleanup());
   let text = '';
@@ -142,11 +142,11 @@ async function call(s: Session, prompt: string, resume: boolean): Promise<{ text
   }
   const err = await new Response(proc.stderr).text();
   const code = await proc.exited;
-  if (boxed && adminFacts(s.cwd) !== before) {
+  if (before && adminChanged(before)) {
     // The session changed where git on the host would look for its config: nothing of this run may be trusted.
     restoreAdmin(before);
-    s.log('sandbox.tampered', { before });
-    throw new SandboxTampered('The session changed the worktree\'s git admin files (commondir, gitdir or config.worktree); the run is stopped and nothing lands.');
+    s.log('sandbox.tampered', { paths: before.paths });
+    throw new SandboxTampered('The session changed the worktree\'s git admin files (.git, commondir, gitdir or config.worktree); they were put back, the run is stopped and nothing lands.');
   }
   if (closing) return (clearTimeout(closing), { text, isError: false });
   if (err.trim()) appendFileSync(join(s.run, 'session.stderr'), err);

@@ -5,9 +5,10 @@
  *   ready     commit a file for the task, write a ready verdict for HEAD and a ready result
  *   stuck     write a stuck result
  *   plan      write plan.md and an awaiting-plan result
- *   tamper    build as ready, then point the worktree's commondir elsewhere (what the sandbox must catch)
+ *   tamper*   build as ready, then change what git trusts: commondir (tamper), the worktree's .git file
+ *             (tamper-dotgit), config.worktree (tamper-config), gitdir as a symlink (tamper-symlink)
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const RUN = process.env.RUN!;
@@ -32,6 +33,13 @@ if (mode === 'plan') {
   writeFileSync(join(RUN!, 'review', 'verdict.json'), JSON.stringify({ ready: true, action: 'none', head, round: 1, open: [] }));
   writeFileSync(join(RUN!, 'review', 'report.md'), '**Verdict: ready**\n');
   writeFileSync(join(RUN!, 'result.json'), JSON.stringify({ task, status: 'ready', head }));
-  if (mode === 'tamper') writeFileSync(join(git('rev-parse', '--absolute-git-dir'), 'commondir'), '/tmp/elsewhere\n');
+  const admin = git('rev-parse', '--absolute-git-dir');
+  if (mode === 'tamper') writeFileSync(join(admin, 'commondir'), '/tmp/elsewhere\n');
+  if (mode === 'tamper-dotgit') writeFileSync(join(cwd, '.git'), 'gitdir: /tmp/elsewhere\n');
+  if (mode === 'tamper-config') writeFileSync(join(admin, 'config.worktree'), '[core]\n\thooksPath = /tmp/elsewhere\n');
+  if (mode === 'tamper-symlink') {
+    rmSync(join(admin, 'gitdir'));
+    symlinkSync('/tmp/elsewhere', join(admin, 'gitdir'));
+  }
 }
 console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'done', num_turns: 1 }));

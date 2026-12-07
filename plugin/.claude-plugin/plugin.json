@@ -1,6 +1,6 @@
 {
   "name": "tashfin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tashfin Software Factory: a planning team (product owner, CTO), a kickoff that turns your goal into a PRD, architecture, build plan and tashfin.yaml, and the builder, reviewer and investigator agents the Tashfin queue runs.",
   "author": {
     "name": "shamsbd71",

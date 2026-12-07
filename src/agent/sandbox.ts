@@ -17,7 +17,7 @@
  * sandbox keeps the agent's code off the host and away from secrets; landing as a pull request keeps a person in the
  * loop (docs/sandbox.md).
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { Config } from '../config/types.ts';
 import { machineDir, TOOL_ROOT } from '../core/paths.ts';
@@ -34,15 +34,17 @@ export const worktreeAdminDir = (wt: string) => gitPath(wt, '--git-dir');
 /** The runtime command line. Pure apart from the facts passed in. */
 export function sandboxArgv(
   sb: NonNullable<Config['sandbox']>,
-  o: { args: string[]; cwd: string; run: string; gitDir: string; adminDir: string; envFile: string; lane?: string; machine: string; roFiles?: [string, string][]; uid?: number; gid?: number; socket?: string },
+  o: { args: string[]; cwd: string; run: string; gitDir: string; adminDir: string; envFile: string; gitReadOnly?: boolean; lane?: string; machine: string; roFiles?: [string, string][]; uid?: number; gid?: number; socket?: string },
 ): string[] {
   const vol = (src: string, dst = src, ro = false) => ['-v', `${src}:${dst}${ro ? ':ro' : ''}`];
   const argv = [...sb.runtime.split(' '), 'run', '--rm', '-i', '--init', '--network', sb.network, '-w', o.cwd, '--env-file', o.envFile];
   if (o.uid !== undefined && o.gid !== undefined) argv.push('--user', `${o.uid}:${o.gid}`);
   argv.push(...vol(o.cwd), ...vol(o.run));
   argv.push(...vol(o.gitDir, o.gitDir, true));
-  for (const d of ['objects', 'refs', 'logs']) argv.push(...vol(join(o.gitDir, d)));
-  if (o.adminDir !== o.gitDir) argv.push(...vol(o.adminDir));
+  if (!o.gitReadOnly) {
+    for (const d of ['objects', 'refs', 'logs']) argv.push(...vol(join(o.gitDir, d)));
+    if (o.adminDir !== o.gitDir) argv.push(...vol(o.adminDir));
+  }
   argv.push(...vol(TOOL_ROOT, TOOL_ROOT, true));
   if (o.lane) argv.push(...vol(o.lane));
   argv.push(...vol(o.machine));
@@ -80,7 +82,7 @@ function identity(cwd: string): Record<string, string> {
 
 let calls = 0;
 /** Wraps a command for the sandbox when the project configured one; otherwise undefined (run it as it is). */
-export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string; env: Record<string, string>; roFiles?: [string, string][] }): Wrapped | undefined {
+export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string; env: Record<string, string>; roFiles?: [string, string][]; gitReadOnly?: boolean }): Wrapped | undefined {
   const sb = cfg.sandbox;
   if (!sb) return undefined;
   for (const d of ['sandbox-home', 'sandbox-state']) mkdirSync(join(s.run, d), { recursive: true });
@@ -101,6 +103,7 @@ export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string;
     gitDir,
     adminDir: worktreeAdminDir(s.cwd),
     envFile,
+    gitReadOnly: s.gitReadOnly,
     lane: s.env.TASHFIN_LANE_DIR,
     machine: s.env.TASHFIN_MACHINE_DIR ?? machineDir(),
     roFiles: s.roFiles?.filter(([src]) => existsSync(src)),
@@ -111,11 +114,44 @@ export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string;
   return { argv, env: { ...process.env } as Record<string, string>, envFile, vars, cleanup: () => rmSync(envFile, { force: true }) };
 }
 
-/** What git on the host trusts in a worktree's admin directory; recorded before a session and compared after. */
-export function adminFacts(wt: string): string {
+/**
+ * What git on the host trusts about a worktree: its `.git` file (which names the admin directory) and, in the admin
+ * directory, `commondir`, `gitdir` and `config.worktree`. Each as its kind (`none`, `file`, `symlink`, `dir`) and, for
+ * a file, its content. Recorded before a sandboxed command from paths found while nothing untrusted had run, and
+ * compared after it from the same paths (never re-derived through the possibly changed `.git` file).
+ */
+export type AdminFacts = { paths: string[]; state: string };
+const TRUSTED = ['commondir', 'gitdir', 'config.worktree'];
+function factsOf(paths: string[]): string {
+  return JSON.stringify(
+    paths.map((p) => {
+      let st;
+      try {
+        st = lstatSync(p);
+      } catch {
+        return [p, 'none'];
+      }
+      if (st.isSymbolicLink()) return [p, 'symlink', readlinkSync(p)];
+      if (st.isDirectory()) return [p, 'dir'];
+      return [p, 'file', readFileSync(p, 'utf8')];
+    }),
+  );
+}
+export function adminFacts(wt: string): AdminFacts {
   const admin = worktreeAdminDir(wt);
-  const read = (f: string) => (existsSync(join(admin, f)) ? readFileSync(join(admin, f), 'utf8') : '');
-  return JSON.stringify({ admin, commondir: read('commondir'), gitdir: read('gitdir'), config: existsSync(join(admin, 'config.worktree')) });
+  const paths = [join(wt, '.git'), ...TRUSTED.map((f) => join(admin, f))];
+  return { paths, state: factsOf(paths) };
+}
+export const adminChanged = (before: AdminFacts) => factsOf(before.paths) !== before.state;
+
+/** Puts back what adminFacts recorded: each path removed first (a planted symlink is never followed), then rewritten. */
+export function restoreAdmin(before: AdminFacts) {
+  for (const [p, kind, content] of JSON.parse(before.state) as [string, string, string?][]) {
+    rmSync(p, { recursive: true, force: true });
+    if (kind === 'file') writeFileSync(p, content ?? '', { flag: 'wx' });
+    else if (kind === 'symlink') symlinkSync(content!, p);
+    else if (kind === 'dir') mkdirSync(p);
+  }
 }
 
 /**
@@ -134,12 +170,3 @@ export function hardenHostGit(env: NodeJS.ProcessEnv = process.env) {
   env.GIT_CONFIG_COUNT = String(n + add.length);
 }
 
-/** Puts back what adminFacts recorded (after a session changed it), so no later git command reads the session's. */
-export function restoreAdmin(before: string) {
-  const b = JSON.parse(before) as { admin: string; commondir: string; gitdir: string; config: boolean };
-  for (const f of ['commondir', 'gitdir'] as const) {
-    if (b[f]) writeFileSync(join(b.admin, f), b[f]);
-    else rmSync(join(b.admin, f), { force: true });
-  }
-  if (!b.config) rmSync(join(b.admin, 'config.worktree'), { force: true });
-}

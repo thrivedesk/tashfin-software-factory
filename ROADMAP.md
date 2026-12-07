@@ -40,7 +40,7 @@ projects. On a copy of the second project, with only a `tashfin.yaml` of its own
 `gate --list` applies its 17 checks, `queue --dry` picks the same next task, and the end-to-end selection equals the
 old tool's on its last 8 landings. The Python preset came early (it was planned for M2).
 
-## M2: portable and tested (current)
+## M2: portable and tested (done 2026-12-08)
 
 - **Linux** alongside macOS: no APFS-only copies, no `caffeinate`, memory from `/proc/meminfo`.
 - **Docker optional**: projects without compose work.

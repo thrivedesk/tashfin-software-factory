@@ -16,7 +16,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readF
 import { basename, join } from 'node:path';
 import type { Config } from '../config/types.ts';
 import { buildAgents, drive as driveSession, runSettings, SandboxTampered, type Session } from '../agent/claude.ts';
-import { hardenHostGit, wrap } from '../agent/sandbox.ts';
+import { adminChanged, adminFacts, hardenHostGit, restoreAdmin, wrap } from '../agent/sandbox.ts';
 import { readJson } from '../core/fsx.ts';
 import { baseRef, fetchBase, hasRemote, refExists } from '../core/git.ts';
 import { TOOL_ROOT } from '../core/paths.ts';
@@ -346,9 +346,17 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
       const out = join(RUN, rerun ? 'final-gate-rerun.json' : 'final-gate.json');
       const gateArgs = ['bun', join(TOOL_ROOT, 'src', 'cli.ts'), 'gate', '--task', id, '--no-cache', '--out', out, ...(rerun ? ['--only', [...new Set(rerun)].join(',')] : [])];
       // With a sandbox, the project's checks (code the agent wrote) run in the container too, never on the host.
-      const boxed = wrap(cfg, gateArgs, { cwd: wt, run: RUN, env, roFiles: [[join(state, 'e2e-full.json'), join(RUN, 'sandbox-state', 'e2e-full.json')]] });
+      // The checks never commit: the git directory is read-only for them, and the worktree's .git file is checked after.
+      const boxed = wrap(cfg, gateArgs, { cwd: wt, run: RUN, env, gitReadOnly: true, roFiles: [[join(state, 'e2e-full.json'), join(RUN, 'sandbox-state', 'e2e-full.json')]] });
+      const facts = boxed ? adminFacts(wt) : undefined;
       const g = boxed ? sh(boxed.argv, { cwd: wt, env: boxed.env, timeoutMs: 3 * 3600_000 }) : sh(gateArgs, { cwd: wt, env, timeoutMs: 3 * 3600_000 });
       boxed?.cleanup();
+      if (facts && adminChanged(facts)) {
+        restoreAdmin(facts);
+        log('sandbox.tampered', { paths: facts.paths, during: 'final-gate' });
+        tampered = 'The final check changed the worktree\'s git admin files (.git, commondir, gitdir or config.worktree); they were put back and nothing lands.';
+        return { green: false, gate: { green: false, failed: [tampered] } };
+      }
       let gate = readJson(out);
       if (rerun && gate) {
         const ran = new Map((gate.gates ?? []).filter((r: any) => r.reason !== 'not selected (--only)').map((r: any) => [r.name, r]));
@@ -430,6 +438,10 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
       if (!problem) {
         const fg = fullGate();
         gate = fg.gate;
+        if (tampered) {
+          dropLock();
+          return finish('refused', { reason: tampered });
+        }
         if (!fg.green) {
           catchup = head !== reviewed;
           const failures = (gate?.failed ?? []).map((f: string) => f.slice(-3000)).join('\n\n');
@@ -456,6 +468,7 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
         : `${problem}\n\nYour result.json said ready, but the launcher checks for itself. Find the cause: if it is the code, fix it; if it is the environment, prove it in implementation.md and re-run. Then ${regate(st.mode)}, run a continuation review round for the new HEAD, and write $RUN/result.json again.`,
       true,
     );
+    if (tampered) return finish('stuck', { reason: tampered });
     result = readJson(join(RUN, 'result.json')) ?? { status: 'stuck', reason: 'The session ended without writing result.json' };
     head = must(['git', 'rev-parse', 'HEAD'], { cwd: wt });
     reviewed = head;

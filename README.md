@@ -26,6 +26,7 @@ re-run every check on the exact commit that lands and an independent reviewer ha
 - [Benefits](#benefits)
 - [Why another software factory?](#why-another-software-factory)
 - [Start with one prompt](#start-with-one-prompt)
+- [Already have a plan?](#already-have-a-plan)
 - [The team and the lifecycle](#the-team-and-the-lifecycle)
 - [The dashboard](#the-dashboard)
 - [Where it comes from](#where-it-comes-from)
@@ -158,8 +159,16 @@ exists. There are prompts for an existing codebase and for adding work to a runn
 git clone git@github.com:shamsbd71/tashfin-software-factory.git && cd tashfin-software-factory && bun install && bun link
 cd <your project> && tashfin init
 tashfin queue --dry        # what runs first
-tashfin dashboard          # http://localhost:7777
+tashfin start              # the queue and the dashboard, http://127.0.0.1:7777
+tashfin status             # one line: what it is doing, what needs you
 ```
+
+## Already have a plan?
+
+Tell Claude: *"Use Tashfin to build this plan."* It converts your plan (a superpowers plan, a spec, an issue list) into
+Tashfin's tasks, shows you the milestones, runs `tashfin start`, and waits in the background while the dashboard shows
+the build live, until it says **Completed**. [The walkthrough](docs/walkthrough.md). Agents driving Tashfin read
+[docs/agents/](docs/agents/README.md) (or [`llms.txt`](llms.txt)).
 
 ## The team and the lifecycle
 

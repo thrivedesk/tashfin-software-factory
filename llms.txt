@@ -1,0 +1,23 @@
+# Tashfin Software Factory
+
+> An open-source software factory for Claude Code: a planning team of agents turns a goal into a plan, and an
+> unattended queue builds it task by task, each in its own worktree with checks the launcher re-runs on the commit
+> that lands and an independent review, landing on main or as pull requests. A live dashboard shows progress.
+
+Agents driving Tashfin for a person start here:
+
+- [Reference for agents](docs/agents/README.md): every command, its output and exit code; where every file is; what each outcome means and what to do.
+- [Operate skill](plugin/skills/operate/SKILL.md): build a project from an existing plan (a superpowers plan, a spec, an issue list): convert it, check it, start, wait, report.
+- [Kickoff skill](plugin/skills/kickoff/SKILL.md): a project with no plan yet: interview, product and engineering docs, plan, config.
+- [Walkthrough](docs/walkthrough.md): a plan to "Completed", end to end.
+
+Formats:
+
+- [Task format](docs/design/task-format.md) and [schemas/tasks.schema.json](schemas/tasks.schema.json)
+- [Configuration](docs/design/configuration.md) and [schemas/tashfin.schema.json](schemas/tashfin.schema.json)
+- [Examples](examples/README.md)
+
+Background:
+
+- [How it works](docs/how-it-works.md), [the lifecycle](docs/sdlc.md), [the team](docs/team.md)
+- [Safety model](docs/safety-model.md), [the sandbox](docs/sandbox.md), [the dashboard](docs/dashboard.md)

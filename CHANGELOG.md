@@ -24,6 +24,12 @@ All notable changes to this project are written here. The format follows
   (one agent session per task, usage-limit waits, the final check on the commit that lands, landing on `main` or as a
   pull request, the plan gate); the queue (ready tasks, retries, adoption after a restart, pause, resume, stop,
   milestone allow-lists) and its watchdog; end-to-end spec selection from a map; the dashboard with per-task reports.
+- Milestone M2: Linux alongside macOS (disk, swap and keep-awake per system) and CI on both; `tashfin start`,
+  `status`, `wait` and `stop` (the queue and the dashboard in one command, one-line status with exit codes an agent
+  can wait on), and the dashboard's Completed and Finished states; the optional container sandbox for agent sessions
+  and the final check (read-only git directory, a private env file, git admin files checked after each session); the
+  plugin's `operate` skill, the reference for agents (`docs/agents/`), `llms.txt` and the walkthrough from a plan to
+  Completed.
 - Presets for Rust, Node/TypeScript and Python; the `rust-react` example; the builder, reviewer and investigator
   agents with project prompt files and extra lenses; tests for every module on temporary repositories with a fake
   agent.

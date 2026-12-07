@@ -22,6 +22,9 @@ cd tashfin-software-factory && bun install && bun link
 tashfin --version
 ```
 
+Already have a plan (a superpowers plan, a spec, an issue list)? Skip the kickoff: ask Claude to "use Tashfin to
+build this plan" and follow [the walkthrough](walkthrough.md).
+
 ## 2. Paste a kickoff prompt
 
 Open Claude Code in an empty folder (new product) or your repository (existing code) and paste one of these. Fill in

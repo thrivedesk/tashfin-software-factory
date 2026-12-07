@@ -29,9 +29,15 @@ export function swapUsedGb(): number | undefined {
   return undefined;
 }
 
-/** A command prefix that keeps the machine from sleeping while it runs, where the system has one. */
-export function keepAwakePrefix(platform = process.platform, has = (b: string) => !!Bun.which(b)): string {
+const INHIBIT = "systemd-inhibit --what=idle:sleep --why='tashfin queue' ";
+let inhibitWorks: boolean | undefined;
+/** systemd-inhibit needs a session's permission: on servers and CI it refuses, and must then not be used. */
+const inhibitProbe = () =>
+  (inhibitWorks ??= !!Bun.which('systemd-inhibit') && sh(['bash', '-c', `${INHIBIT}true`], { timeoutMs: 10_000 }).code === 0);
+
+/** A command prefix that keeps the machine from sleeping while it runs, only where it works; never a reason not to run. */
+export function keepAwakePrefix(platform = process.platform, works: () => boolean = inhibitProbe): string {
   if (platform === 'darwin') return 'caffeinate -i ';
-  if (platform === 'linux' && has('systemd-inhibit')) return "systemd-inhibit --what=idle:sleep --why='tashfin queue' ";
+  if (platform === 'linux' && works()) return INHIBIT;
   return '';
 }

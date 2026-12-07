@@ -26,8 +26,11 @@ keys, cloud credentials, and every other variable of your shell.
 - The container runtime runs with your own environment; its config and credential helpers are never in a folder the
   container can write.
 - Git on the host runs with hooks and fsmonitor off for a sandboxed task.
-- After each session the launcher compares the worktree's git admin files (`commondir`, `gitdir`,
-  `config.worktree`) with what they were before. A change is put back, and the run ends stuck with nothing landed.
+- The final check never commits, so for it the whole git directory is read-only.
+- After each session and each final check the launcher compares what git on the host trusts about the worktree (its
+  `.git` file, and `commondir`, `gitdir` and `config.worktree` in its admin folder; a symlink counts as a change) with
+  what it was before, read from the same paths. A change is put back (each file removed, then rewritten, so a planted
+  link is never followed), and the run ends with nothing landed.
 
 ## Its limits
 

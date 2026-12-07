@@ -10,6 +10,7 @@ The agents and skills a project gets when it installs Tashfin.
 | Kind | Name | Job | Status |
 |---|---|---|---|
 | skill | [`kickoff`](skills/kickoff/SKILL.md) | Interview, research, product and engineering docs, plan, config, two owner checkpoints, start | M1 |
+| skill | [`operate`](skills/operate/SKILL.md) | Build from a plan that already exists (a superpowers plan, a spec, an issue list): convert it to tasks, check, start, wait in the background, report "Completed" or what needs the owner | M2 |
 | agent | [`product-owner`](agents/product-owner.md) | What gets built and why: vision, personas, PRD with testable acceptance, release plan; answers product questions during the build | M1 |
 | agent | [`cto`](agents/cto.md) | How it gets built: architecture, ADRs, SDLC, `AGENTS.md`, the build plan and `tashfin.yaml`; answers technical questions during the build | M1 |
 | agent | [`tashfin`](agents/tashfin.md) | The builder: one session per task: ground, plan, build, gate, review, fix, investigate, declare | M1 |

@@ -3,6 +3,13 @@
 ## Start
 
 - [Getting started: one prompt](getting-started.md): the kickoff prompts and what happens after them.
+- [Walkthrough: from a plan to "Completed"](walkthrough.md): you have a plan; Claude builds it with Tashfin while you
+  watch the dashboard.
+
+## For agents
+
+- [Reference for agents](agents/README.md): every command, output, exit code and file, and what to do on each outcome.
+  Index for tools that read `llms.txt`: [`/llms.txt`](../llms.txt).
 
 ## Understand it
 
@@ -17,6 +24,7 @@
 - [The dashboard](dashboard.md): the live view and the reports, panel by panel.
 - [Comparison](comparison.md): Tashfin next to workflow engines, agent platforms, session managers and cloud agents.
 - [Safety model](safety-model.md): what the agent can do on your machine and how the factory contains it.
+- [The sandbox](sandbox.md): run each agent session and the final check in a container.
 - [Glossary](glossary.md).
 
 ## Design

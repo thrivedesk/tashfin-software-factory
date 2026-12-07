@@ -62,8 +62,9 @@ describe('launcher', () => {
         expect(r.network).toBe('bridge');
         const v = vols(r);
         expect(v.find((x) => x.src === git)?.ro).toBe(true);
-        expect(v.find((x) => x.src === join(git, 'objects'))?.ro).toBe(false);
-        expect(v.find((x) => x.src === join(git, 'refs'))?.ro).toBe(false);
+        // The session commits (objects and refs writable); the final check never does (nothing of git writable).
+        expect(v.find((x) => x.src === join(git, 'objects'))?.ro).toBe(r === rec ? false : undefined);
+        expect(v.find((x) => x.src === join(git, 'refs'))?.ro).toBe(r === rec ? false : undefined);
         expect(v.some((x) => x.src === real(root))).toBe(false);
         expect(v.find((x) => x.src === real(tool))?.ro).toBe(true);
         expect(v.find((x) => x.src === real(run))?.ro).toBe(false);
@@ -92,22 +93,45 @@ describe('launcher', () => {
     expect(must(['git', 'show', 'main:src/T-1.txt'], { cwd: p.root })).toBe('T-1');
   }, 60_000);
 
-  test('sandbox: a session that rewrites git admin files ends stuck, the files put back, nothing landed', async () => {
-    const yaml = `version: 1\nproject: { name: demo }\nland: { mode: main, trailer: "" }\nlanes: { ports: { base: 47180, block: 3 } }\nchecks: [{ name: ok, run: "true" }]\nsandbox: { image: "agent:test", runtime: "bun ${RUNTIME}", pass_env: [FAKE_AGENT] }\n`;
+  const tamperProject = (port: number, checks = '[{ name: ok, run: "true" }]') => {
+    const yaml = `version: 1\nproject: { name: demo }\nland: { mode: main, trailer: "" }\nlanes: { ports: { base: ${port}, block: 3 } }\nchecks: ${checks}\nsandbox: { image: "agent:test", runtime: "bun ${RUNTIME}", pass_env: [FAKE_AGENT] }\n`;
     const root = tempRepo({ 'README.md': '# x\n', 'tashfin.yaml': yaml, 'plan/tasks.yaml': PLAN, 'AGENTS.md': 'rules\n' });
     process.env.TASHFIN_HOME = tempDir();
-    process.env.FAKE_AGENT = 'tamper';
-    try {
-      const fin = await runTask(fromObject(Bun.YAML.parse(yaml), root), process.env.TASHFIN_HOME, 'T-1');
-      expect(fin.outcome).toBe('stuck');
-      expect(String(fin.reason)).toMatch(/git admin files/);
-      expect(must(['git', 'log', '-1', '--format=%s', 'main'], { cwd: root })).toBe('init');
-      const admin = join(root, '.git', 'worktrees');
-      const dirs = require('node:fs').readdirSync(admin);
-      for (const d of dirs) expect(require('node:fs').readFileSync(join(admin, d, 'commondir'), 'utf8')).not.toContain('elsewhere');
-    } finally {
-      delete process.env.FAKE_AGENT;
+    return { root, cfg: fromObject(Bun.YAML.parse(yaml), root), state: process.env.TASHFIN_HOME };
+  };
+  const untouched = (root: string, wt: string) => {
+    const fs = require('node:fs');
+    expect(must(['git', 'log', '-1', '--format=%s', 'main'], { cwd: root })).toBe('init');
+    for (const d of fs.readdirSync(join(root, '.git', 'worktrees'))) {
+      const admin = join(root, '.git', 'worktrees', d);
+      expect(fs.lstatSync(join(admin, 'gitdir')).isSymbolicLink()).toBe(false);
+      expect(fs.readFileSync(join(admin, 'commondir'), 'utf8')).not.toContain('elsewhere');
+      expect(fs.existsSync(join(admin, 'config.worktree'))).toBe(false);
     }
+    if (fs.existsSync(join(wt, '.git'))) expect(fs.readFileSync(join(wt, '.git'), 'utf8')).not.toContain('elsewhere');
+  };
+
+  for (const mode of ['tamper', 'tamper-dotgit', 'tamper-config', 'tamper-symlink']) {
+    test(`sandbox: ${mode}: the session's change to what git trusts is put back, the run ends stuck, nothing lands`, async () => {
+      const p = tamperProject(47180);
+      process.env.FAKE_AGENT = mode;
+      try {
+        const fin = await runTask(p.cfg, p.state, 'T-1');
+        expect(fin.outcome).toBe('stuck');
+        expect(String(fin.reason)).toMatch(/git admin files/);
+        untouched(p.root, join(p.state, 'worktrees', 'T-1'));
+      } finally {
+        delete process.env.FAKE_AGENT;
+      }
+    }, 60_000);
+  }
+
+  test('sandbox: a check that rewrites the worktree .git file during the final check is refused, nothing lands', async () => {
+    const p = tamperProject(47190, `[{ name: sneaky, run: "printf 'gitdir: /tmp/elsewhere\\\\n' > .git" }]`);
+    const fin = await runTask(p.cfg, p.state, 'T-1');
+    expect(fin.outcome).toBe('refused');
+    expect(String(fin.reason)).toMatch(/final check changed/);
+    untouched(p.root, join(p.state, 'worktrees', 'T-1'));
   }, 60_000);
 
   test('pr mode without a remote is refused before building', async () => {

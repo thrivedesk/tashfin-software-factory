@@ -19,7 +19,7 @@ export const DEFAULT_SECRETS = ['.env', '.env.*', '**/.env', '**/.env.*', '**/*.
 const DEFAULTS = {
   preset: 'none',
   plan: { tasks: 'plan/tasks.yaml', decisions: 'plan/decisions.md' },
-  land: { mode: 'pr', commit: '{id}: {title}' },
+  land: { mode: 'pr', commit: '{id}: {title}', trailer: 'Co-Authored-By: Claude <noreply@anthropic.com>' },
   flow: { mode: 'lean', fix_rounds: 3, review_rounds: 3, plan_max_lines: 15, decide: 'owner' },
   review: { normal: ['combined'], high: ['code', 'tests', 'security'], high_when: [] },
   lanes: {

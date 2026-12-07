@@ -74,6 +74,11 @@
         "commit": {
           "type": "string",
           "default": "{id}: {title}"
+        },
+        "trailer": {
+          "type": "string",
+          "default": "Co-Authored-By: Claude <noreply@anthropic.com>",
+          "description": "The last line of every land commit; empty for none."
         }
       }
     },

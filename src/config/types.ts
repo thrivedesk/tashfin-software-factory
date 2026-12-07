@@ -30,7 +30,7 @@ export type Config = {
   project: { name: string; default_branch: string; rules: string };
   preset: 'rust' | 'node' | 'python' | 'none';
   plan: { tasks: string; decisions: string };
-  land: { mode: 'pr' | 'main' | 'none'; commit: string };
+  land: { mode: 'pr' | 'main' | 'none'; commit: string; trailer: string };
   flow: { mode: 'lean' | 'thorough'; fix_rounds: number; review_rounds: number; plan_max_lines: number; decide: 'owner' | 'auto' };
   review: { normal: string[]; high: string[]; high_when: string[] };
   lanes: {

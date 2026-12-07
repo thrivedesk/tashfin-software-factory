@@ -46,7 +46,7 @@ describe('plan', () => {
     expect('feat(API-01): x'.match(landSubject('feat({id}): {title}'))?.[1]).toBe('API-01');
     const root = tempRepo();
     commit(root, { 'a.txt': '1' }, 'API-01: Health endpoints');
-    const cfg = { root, land: { mode: 'main' as const, commit: '{id}: {title}' }, project: { name: 'x', default_branch: 'main', rules: 'AGENTS.md' } };
+    const cfg = { root, land: { mode: 'main' as const, commit: '{id}: {title}', trailer: '' }, project: { name: 'x', default_branch: 'main', rules: 'AGENTS.md' } };
     expect([...landedOnBase(cfg)]).toEqual(['API-01']);
   });
 });

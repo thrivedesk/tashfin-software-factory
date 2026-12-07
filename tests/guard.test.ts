@@ -1,0 +1,63 @@
+import { describe, expect, test } from 'bun:test';
+import { fromObject } from '../src/config/load.ts';
+import { guard } from '../src/guard/guard.ts';
+import { must } from '../src/core/sh.ts';
+import { commit, tempRepo } from './helpers.ts';
+
+const branch = (files: Record<string, string>, base: Record<string, string> = {}) => {
+  const root = tempRepo({ 'README.md': '# x\n', 'tsconfig.json': '{\n  "strict": true\n}\n', ...base });
+  must(['git', 'checkout', '-q', '-b', 'feat/x'], { cwd: root });
+  const sha = commit(root, files);
+  return { root, sha };
+};
+
+describe('guard', () => {
+  const node = fromObject({ version: 1, project: { name: 'x' }, preset: 'node', guard: { protected: ['.github/**'] } }, '/x');
+  const rust = fromObject({ version: 1, project: { name: 'x' }, preset: 'rust' }, '/x');
+
+  test('a clean change passes', () => {
+    const { root, sha } = branch({ 'src/a.ts': 'export const a = 1;\n' });
+    expect(guard({ cwd: root, base: 'main', sha, cfg: node })).toEqual({ fails: [], warns: [] });
+  });
+  test('protected paths fail, the core ones included', () => {
+    const { root, sha } = branch({ '.github/workflows/ci.yml': 'x', 'tashfin.yaml': 'version: 1' });
+    const r = guard({ cwd: root, base: 'main', sha, cfg: node });
+    expect(r.fails).toEqual(['Edits protected path .github/workflows/ci.yml', 'Edits protected path tashfin.yaml']);
+  });
+  test('a focused test fails with its reason', () => {
+    const { root, sha } = branch({ 'src/a.test.ts': "test.only('x', () => {});\n" });
+    expect(guard({ cwd: root, base: 'main', sha, cfg: node }).fails[0]).toMatch(/src\/a\.test\.ts:1: skipped or focused test/);
+  });
+  test('an added secrets file fails', () => {
+    const { root, sha } = branch({ '.env.local': 'TOKEN=x\n' });
+    expect(guard({ cwd: root, base: 'main', sha, cfg: node }).fails.some((f) => f.includes('secrets pattern'))).toBe(true);
+  });
+  test('a removed config line warns', () => {
+    const { root, sha } = branch({ 'tsconfig.json': '{\n}\n' });
+    expect(guard({ cwd: root, base: 'main', sha, cfg: node }).warns[0]).toMatch(/tsconfig\.json: removes `"strict": true`/);
+  });
+  test('unless_near lets a reason comment through', () => {
+    const ok = branch({ 'src/lib.rs': '// allow-reason: generated code\n#[allow(dead_code)]\nfn a() {}\n' });
+    expect(guard({ cwd: ok.root, base: 'main', sha: ok.sha, cfg: rust }).fails).toEqual([]);
+    const bad = branch({ 'src/lib.rs': '#[allow(dead_code)]\nfn a() {}\n' });
+    expect(guard({ cwd: bad.root, base: 'main', sha: bad.sha, cfg: rust }).fails[0]).toMatch(/allow-reason/);
+  });
+  test('outside_tests skips test regions', () => {
+    const src = 'fn a() {}\n#[cfg(test)]\nmod tests {\n    fn b() { todo!() }\n}\n';
+    const { root, sha } = branch({ 'src/lib.rs': src });
+    expect(guard({ cwd: root, base: 'main', sha, cfg: rust }).fails).toEqual([]);
+    const bad = branch({ 'src/lib.rs': 'fn a() { todo!() }\n' });
+    expect(guard({ cwd: bad.root, base: 'main', sha: bad.sha, cfg: rust }).fails).toHaveLength(1);
+  });
+  test('a conflict with the base fails', () => {
+    const { root, sha } = branch({ 'README.md': '# branch\n' });
+    must(['git', 'checkout', '-q', 'main'], { cwd: root });
+    commit(root, { 'README.md': '# main\n' });
+    expect(guard({ cwd: root, base: 'main', sha, cfg: node }).fails[0]).toMatch(/Conflicts with main: README\.md/);
+  });
+  test('the working tree mode sees untracked files', () => {
+    const { root } = branch({ 'src/a.ts': '1\n' });
+    require("node:fs").writeFileSync(`${root}/src/b.test.ts`, "it.skip('x', () => {});\n");
+    expect(guard({ cwd: root, base: 'main', cfg: node }).fails[0]).toMatch(/src\/b\.test\.ts:1/);
+  });
+});

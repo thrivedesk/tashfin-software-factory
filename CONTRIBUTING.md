@@ -100,5 +100,8 @@ break the config format; the changelog says how to migrate.
 
 ## Licence of contributions
 
-The project's licence is not chosen yet (see the [launch checklist](docs/launch-checklist.md)). Invited
-contributors agree that their contributions may be published under the licence chosen for the public release.
+The project's licence is not chosen yet. The intended model is free for non-commercial use and paid for commercial
+use ([docs/licensing.md](docs/licensing.md)), which means the maintainer must be able to license contributions
+commercially too. Contributors will be asked to sign a contributor licence agreement (CLA) before their first pull
+request is merged. Invited contributors before then agree that their contributions may be published under the
+licence chosen for the public release and under the commercial licence.

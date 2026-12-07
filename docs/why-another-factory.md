@@ -25,6 +25,9 @@ These are good tools. Most of them answer one of two questions:
 
 Answering that well takes a set of choices that none of the tools above make together:
 
+0. **The plan is part of the factory.** A product owner agent and a CTO agent turn your goal into a PRD, an
+   architecture, an SDLC and a plan, with your approval at two checkpoints. The other tools start from an issue or a
+   workflow you already wrote.
 1. **The launcher decides green, not the agent.** It merges the latest `main`, re-runs the full checks itself on the
    commit that lands, and needs a review verdict for that exact commit. In most tools the last word belongs to a
    step inside the workflow, which the agent can influence.

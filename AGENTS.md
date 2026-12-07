@@ -6,8 +6,8 @@ it in full before changing anything. People: see [CONTRIBUTING.md](CONTRIBUTING.
 ## What this repository is
 
 Tashfin Software Factory: a tool that builds a written plan of tasks into landed, checked and reviewed code with
-coding agents. The core is TypeScript run by Bun. Start with [README.md](README.md) and
-[docs/how-it-works.md](docs/how-it-works.md).
+coding agents. The core is TypeScript run by Bun; the Claude Code plugin (agents and the kickoff skill) is in
+`plugin/`. Start with [README.md](README.md) and [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Rules
 

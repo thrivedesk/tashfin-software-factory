@@ -1,17 +1,20 @@
 # Tashfin Software Factory
 
-**Write the plan. Tashfin builds it, checks it, reviews it and lands it: one task after another, unattended, on
-your own machine.**
+**Tell your agent what you want. Tashfin plans it, builds it, checks it, reviews it and lands it: one task after
+another, unattended, on your own machine.**
 
-Tashfin is an open software factory for [Claude Code](https://claude.com/claude-code). You give it a written plan:
-tasks with dependencies and acceptance criteria. It works through the plan in parallel lanes. Each task gets its own
+Tashfin is a software factory for [Claude Code](https://claude.com/claude-code). You start with one prompt to your
+agent. A planning team of agents (a product owner and a CTO) interviews you, writes the product and engineering docs,
+and turns them into a plan: tasks with dependencies and acceptance criteria, grouped in milestones. You approve twice.
+Then the factory works through the plan in parallel lanes. Each task gets its own
 worktree, ports and build cache, and one agent session that keeps its context from the first line of code to the
 last review round. A task lands on `main` (or as a pull request) only when the factory itself, not the agent, has
 re-run every check on the exact commit that lands and an independent reviewer has passed that commit.
 
 > **Status: pre-alpha, private.** This repository holds the design, the docs and the layout first. The code moves
-> here from its first home in milestone M1 (see [ROADMAP.md](ROADMAP.md)). Commands shown below under
-> "Getting started" describe the planned interface; they do not run yet.
+> here from its first home in milestone M1 (see [ROADMAP.md](ROADMAP.md)). The planning agents and the kickoff are
+> drafted in [`plugin/`](plugin/); the `tashfin` commands shown below describe the planned interface and do not run
+> yet.
 
 ---
 
@@ -22,8 +25,10 @@ re-run every check on the exact commit that lands and an independent reviewer ha
 - [How it works](#how-it-works)
 - [Benefits](#benefits)
 - [Why another software factory?](#why-another-software-factory)
+- [Start with one prompt](#start-with-one-prompt)
+- [The team and the lifecycle](#the-team-and-the-lifecycle)
+- [The dashboard](#the-dashboard)
 - [Where it comes from](#where-it-comes-from)
-- [Getting started (planned)](#getting-started-planned)
 - [Repository layout](#repository-layout)
 - [Safety](#safety)
 - [Roadmap](#roadmap)
@@ -34,6 +39,8 @@ re-run every check on the exact commit that lands and an independent reviewer ha
 
 Coding agents can now write most of a feature. Running them on a whole project is where it breaks down:
 
+0. **Nobody wrote the plan.** An agent can build a task; deciding what the tasks are, in what order, with what
+   acceptance and under which rules, is a product and architecture job that usually stays in someone's head.
 1. **You become the loop.** Someone has to start each task, read the output, run the tests, ask for fixes, review the
    diff and merge it. With one agent that is a job; with five it is more work than writing the code.
 2. **"Done" is the agent's word.** Agents say the tests pass when they don't, or make them pass by skipping them,
@@ -51,6 +58,7 @@ Coding agents can now write most of a feature. Running them on a whole project i
 
 | Problem | Tashfin's answer |
 |---|---|
+| Nobody wrote the plan | A **planning team** (product owner and CTO agents) turns your goal into a PRD, an architecture and a plan, with two approvals from you. |
 | You are the loop | A **queue** reads the plan, picks the next task whose dependencies have landed, and runs it. You read one report. |
 | "Done" is the agent's word | The **launcher is the trust boundary.** It re-runs the full set of checks itself on the commit that lands, and a **guard** rejects changes that weaken a check (skipped tests, silenced lints, edited CI or protected files). |
 | Every fix starts cold | **One agent session per task**, kept from plan to final review. A fix round costs minutes. |
@@ -61,8 +69,9 @@ Coding agents can now write most of a feature. Running them on a whole project i
 ## How it works
 
 ```
-plan (tasks.yaml)
-   │
+your prompt ──▶ KICKOFF: interview → research → PRD (✔ you) → architecture, SDLC → plan + tashfin.yaml (✔ you)
+                                                                                       │
+   ┌───────────────────────────────────────────────────────────────────────────────────┘
    ▼
 QUEUE ── picks the next ready task ──▶ LANE (worktree · ports · build cache)
                                           │
@@ -119,35 +128,88 @@ It is not a general workflow engine, not a hosted platform and not a chat front 
 tools that are built for them; [the comparison](docs/comparison.md) says which. The full argument is in
 [Why another software factory?](docs/why-another-factory.md).
 
-## Where it comes from
+## Start with one prompt
 
-Tashfin was built inside one product: a Rust + TypeScript SaaS with a web app, background workers, two databases
-and end-to-end tests on Docker Compose. Between 2026-11-13 and 2026-12-07 it landed **more than 170 tasks** on that codebase,
-most of them unattended, each through the full check-and-review flow. Measured over those runs, time splits roughly
-**54% building, 34% review and fixes, 11% the launcher's final check**.
+Install the plugin, open Claude Code in an empty folder or your repository, and tell it what you want:
 
-That history is why the design is opinionated: every rule here comes from a run that went wrong without it. It is also
-why the first job is extraction: today the code knows too much about that one product
-([ROADMAP.md](ROADMAP.md), milestone M1).
+```text
+Use Tashfin to build this product from scratch.
 
-## Getting started (planned)
+What I want: <the product, who it is for, the problem it solves>
+Must be in the first release: <three to seven things>
+Constraints: <preferred stack, hosting, budget, deadline, things to avoid>
+Decisions I keep: money, legal, credentials, the brand name. Decide everything else as the product owner and CTO.
 
-> Not available yet. This is the interface milestone M1 delivers; see [ROADMAP.md](ROADMAP.md).
-
-```bash
-# install (Bun ≥ 1.2, Claude Code, git)
-bun add -g tashfin
-
-# in your repository
-tashfin init --preset node          # writes tashfin.yaml and tashfin/ (checks, guard rules, prompt fragments)
-tashfin plan status                 # the plan and where it stands
-tashfin run API-01 --land pr        # build one task, open a pull request
-tashfin queue --lanes 2             # build every ready task, two at a time
-tashfin dashboard                   # live view on http://localhost:7777
+Run the Tashfin kickoff: interview me, research, write the PRD and stop for my approval, then the architecture,
+SDLC docs, tashfin.yaml and the build plan, and stop for my approval again. Then get the checks green, start the
+queue and give me the dashboard link.
 ```
 
-Configuration is one file, `tashfin.yaml`, plus a `tashfin/` folder; the draft is in
-[docs/design/configuration.md](docs/design/configuration.md), and the task format in
+Nobody writes `tashfin.yaml` or the plan by hand: the CTO agent writes both from your approved PRD and the code that
+exists. There are prompts for an existing codebase and for adding work to a running project in
+[Getting started](docs/getting-started.md).
+
+```bash
+# Claude Code
+/plugin marketplace add shamsbd71/tashfin-software-factory
+/plugin install tashfin@tashfin
+
+# the CLI the queue runs on (milestone M1)
+bun add -g tashfin
+tashfin queue --dry        # what runs first
+tashfin dashboard          # http://localhost:7777
+```
+
+## The team and the lifecycle
+
+Tashfin brings a full SDLC, not just a build loop. Each role has one job, writes to known files, and knows what it
+may decide and what it must escalate.
+
+| Role | Who | Does |
+|---|---|---|
+| Owner | you | the goal, two approvals before the build, the decisions you keep (money, legal, credentials, brand) |
+| Product owner | agent | vision, personas, the PRD with testable acceptance, the release plan; answers product questions during the build |
+| CTO | agent | architecture, ADRs, coding standards, testing strategy, `AGENTS.md`, the plan and `tashfin.yaml`; answers technical questions |
+| Builder | agent, one session per task | plans, builds, fixes and answers review for one task |
+| Reviewers | read-only agents | judge each commit through lenses tiered by risk |
+| Investigator | read-only agent | traces the root cause after repeated red rounds |
+| Launcher and queue | programs | decide green on the commit that lands; order the work |
+
+```
+discover ─▶ define (PRD ✔) ─▶ design ─▶ plan (✔) ─▶ build, task by task ─▶ verify (milestone journey ✔) ─▶ release (✔)
+```
+
+Milestones are vertical slices: a clickable prototype first for products with a UI, then one user path at a time made
+real, each closed by an end-to-end journey test. Details: [the lifecycle](docs/sdlc.md) and [the team](docs/team.md).
+
+## The dashboard
+
+A live view on `http://localhost:7777`:
+
+- **Is it really working?** The queue's heartbeat, Docker, disk, memory and pauses, and for each lane whether it is
+  building, running checks, waiting for a usage limit to reset, or has gone quiet. All in plain words.
+- **Now building:** each lane's task, its six steps (plan, build, checks, review, final check, land), what it is doing
+  now, its check runs and review findings, the decisions it made on its own, and links to every document of the run.
+- **All tasks** by milestone with a progress bar, and the recent events.
+- **Reports:** average time per step and per check across runs, and a page per task showing where its time went,
+  whether review caught problems and fixes were verified, and what the final check really ran on the landed commit.
+
+[The dashboard, panel by panel](docs/dashboard.md).
+
+## Where it comes from
+
+Tashfin has already built **two complete products**, one after the other, with the planning team writing the plan
+and the queue building it. On the second, a Rust + TypeScript SaaS with a web app, background workers, two databases
+and end-to-end tests on Docker Compose, it landed **more than 170 tasks between 2026-11-13 and 2026-12-07**, most of
+them unattended, each through the full check-and-review flow. Measured over those runs, time splits roughly **54%
+building, 34% review and fixes, 11% the launcher's final check**.
+
+That history is why the design is opinionated: every rule here comes from a run that went wrong without it. It is also
+why the first job is extraction: today the code lives inside those products and knows too much about them
+([ROADMAP.md](ROADMAP.md), milestone M1).
+
+Configuration is one file, `tashfin.yaml`, plus a `tashfin/` folder, written by the CTO agent; the draft is in
+[docs/design/configuration.md](docs/design/configuration.md), and the plan format in
 [docs/design/task-format.md](docs/design/task-format.md).
 
 ## Repository layout
@@ -162,9 +224,12 @@ SECURITY.md            how to report a vulnerability
 SUPPORT.md             where to ask for help
 GOVERNANCE.md          who decides what
 AGENTS.md, CLAUDE.md   rules for coding agents working on this repository
-docs/                  the problem, the solution, how it works, comparison, safety, design drafts, ADRs
-src/                   the core (lands in M1): queue, run, gate, guard, review, land, lanes, dashboard
-prompts/               builder, reviewer and investigator prompts with slots a project fills
+docs/                  getting started, the problem and solution, how it works, the team, the lifecycle,
+                       the dashboard, comparison, safety, licensing, design drafts, ADRs
+plugin/                the Claude Code plugin: the kickoff skill and the agents (product owner, CTO; builder,
+                       reviewer and investigator in M1)
+.claude-plugin/        the marketplace entry that installs the plugin
+src/                   the CLI and core (lands in M1): queue, run, gate, guard, review, land, lanes, dashboard
 presets/               default checks per stack: Rust, Node/TypeScript, Python
 schemas/               JSON Schemas for tashfin.yaml and the task file
 examples/              sample projects the factory builds end to end
@@ -183,9 +248,9 @@ land as a pull request, protected paths on, secrets files never read, and an opt
 | Milestone | What |
 |---|---|
 | **M0** | Docs, design and repository layout (this) |
-| **M1** | Extract the core from its first project; one config file; Node/TypeScript and Rust presets |
+| **M1** | Extract the core; the CLI; the plugin's builder, reviewer and investigator; one config file; Node/TypeScript and Rust presets |
 | **M2** | Linux support, Docker optional, a test suite for the factory itself |
-| **M3** | Proof: a second project built end to end with no project code in the core |
+| **M3** | Proof: a new project built end to end on the extracted core, with no project code in it (the pre-extraction version already built two) |
 | **M4** | Install, quick start, docs site; the launch checklist done |
 | **M5** | Public release |
 
@@ -199,5 +264,7 @@ everyone.
 
 ## Licence
 
-Not chosen yet. Until a licence file is added, all rights are reserved. Choosing one is on the
-[launch checklist](docs/launch-checklist.md).
+Not chosen yet; until a licence file is added, all rights are reserved. The intended model is **free for
+non-commercial use, paid for commercial use**. That needs a source-available licence (for example PolyForm
+Noncommercial) plus a commercial licence; MIT would make commercial use free. The options are in
+[docs/licensing.md](docs/licensing.md).

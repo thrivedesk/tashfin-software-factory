@@ -1,12 +1,17 @@
 # How it works
 
-This page follows one task from the plan to `main`, then explains the parts around it. Words in **bold** are defined
+Before the first task, the **kickoff** turns your goal into the plan and the config: an interview, research, the
+product owner's PRD, the CTO's architecture, SDLC docs, plan and `tashfin.yaml`, with your approval after the PRD and
+after the plan ([getting started](getting-started.md), [the lifecycle](sdlc.md)). This page follows one task from
+the plan to `main`, then explains the parts around it. Words in **bold** are defined
 in the [glossary](glossary.md).
 
 ## The parts
 
 | Part | Job |
 |---|---|
+| **Kickoff** | Interviews you and coordinates the planning team until the plan and config are approved. |
+| **Product owner, CTO** | Planning agents: they write the product and engineering docs, the plan and `tashfin.yaml`, and answer questions during the build. |
 | **Plan** | The task file: ids, titles, dependencies, milestones, risk, acceptance criteria. |
 | **Planner** (`tashfin plan`) | Reads the plan: status, what is next, the brief for a task, milestones, the guard. |
 | **Queue** (`tashfin queue`) | Picks ready tasks, starts lanes, retries once, moves on, writes the report. |

@@ -9,6 +9,7 @@ check them yourself. Corrections are welcome.
 | | Workflow engine (e.g. Archon) | Agent platform (e.g. OpenHands) | Session manager (e.g. Claude Squad) | Vendor cloud agent | **Tashfin** |
 |---|---|---|---|---|---|
 | Main unit | a workflow run | an issue | a session | an issue | **a plan of tasks** |
+| Who writes the plan | you | you (issues) | you | you (issues) | **product owner and CTO agents, approved by you** |
 | Who decides "green" | a step in the workflow | the agent / CI | the person | the agent / CI | **the launcher, on the commit that lands** |
 | Guard against weakened checks | if you write one | no | no | no | **built in** |
 | Review | optional steps | optional | the person | the person | **built in, tiered by risk** |

@@ -6,6 +6,8 @@ What you get from running a plan through Tashfin, and who each benefit matters t
 
 | Benefit | What it means in practice |
 |---|---|
+| **One prompt to start** | The planning team turns your goal into a PRD, an architecture and a plan; you approve twice and never write config by hand. |
+| **A real SDLC** | Definitions of ready and done, decision records, milestones closed by end-to-end journeys, owner checklists. |
 | **The plan keeps moving without you** | Tasks start as soon as their dependencies land. Nights and weekends count. |
 | **One place to look** | A report lists what landed, what is stuck and why, and every decision made without you. |
 | **You decide what only you can decide** | Money, credentials, legal, brand and scope changes stop and wait for you; everything else follows your written rules. |
@@ -40,3 +42,4 @@ What you get from running a plan through Tashfin, and who each benefit matters t
 | **Survives stalls** | Timeouts on every child, a heartbeat, and a watchdog that restarts the queue and adopts running lanes. |
 | **Lands how you want** | Squash onto `main`, open a pull request, or keep the branch. |
 | **Stays on your machine** | No hosted service; your code goes only where your agent CLI already sends it. |
+| **See it working** | A live dashboard with plain-language health checks, each lane's steps and findings, and time reports. |

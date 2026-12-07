@@ -4,9 +4,10 @@ What must be true before this repository goes public. Items marked **owner** are
 
 ## Decisions (owner)
 
-- [ ] **Licence.** Options: MIT or Apache-2.0 (permissive; Apache adds a patent grant), MPL-2.0 (file-level
-      copyleft), AGPL-3.0 (strong copyleft, keeps hosted forks open), or a source-available licence (for example BSL)
-      if a commercial offer is planned. Add `LICENSE` and update the README.
+- [ ] **Licence.** Intended model: free for non-commercial use, paid for commercial use. MIT does not do that (it
+      makes commercial use free); see [licensing](licensing.md) for the options (recommended: PolyForm
+      Noncommercial + a commercial licence). Add `LICENSE`, `COMMERCIAL.md`, a CLA, and update the README.
+- [ ] **Commercial licence terms and price**, and where to buy.
 - [ ] **Name.** "Software factory" is shared with Factory AI, Mastra Factory and Warp Factories. Confirm "Tashfin
       Software Factory", check the package name (`tashfin` on npm) and trademark search.
 - [ ] **Ownership of ported code.** Tashfin was ported from an earlier internal pipeline. Confirm the right to publish

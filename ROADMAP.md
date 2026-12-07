@@ -10,6 +10,8 @@ written.
 - Contribution guide, code of conduct, security policy, support, governance, issue and pull request templates.
 - Design drafts: [configuration](docs/design/configuration.md), [task format](docs/design/task-format.md), JSON
   Schemas, a minimal example. Decision records in [docs/adr/](docs/adr/).
+- Getting started with one prompt, the team, the lifecycle (SDLC), the dashboard, licensing options.
+- The plugin's first drafts: the kickoff skill and the product owner and CTO agents.
 
 **Exit:** a reader can explain what Tashfin does, why, and how a project would configure it, without seeing code.
 
@@ -23,9 +25,11 @@ written.
 3. **Prompts as templates**: builder, reviewer (all lenses), investigator, with slots for project rules, stack notes
    and extra lenses. The first project's prompts become the Rust + React example.
 4. **Presets**: Node/TypeScript and Rust (default checks, caches, fast-mode package selection, guard patterns).
-5. **One CLI**: `tashfin init | plan | run | queue | gate | dashboard`.
-6. **Safe defaults**: land as pull request, protected paths on, secrets files never read.
-7. **Clean history**: new code only; scanned for secrets, personal paths, emails and the first project's details.
+5. **One CLI**: `tashfin init`, `plan`, `run`, `queue`, `gate`, `dashboard`; the kickoff calls it.
+6. **The plugin complete** ([ADR 8](docs/adr/0008-claude-code-plugin-and-cli.md)): builder, reviewer and
+   investigator agents next to the planning team; the kickoff tested on recorded sessions.
+7. **Safe defaults**: land as pull request, protected paths on, secrets files never read.
+8. **Clean history**: new code only; scanned for secrets, personal paths, emails and the first project's details.
 
 **Exit:** the core has no reference to the first project; the first project runs on the extracted core with only
 its own config.
@@ -41,12 +45,14 @@ its own config.
 
 **Exit:** the suite runs green on macOS and Linux in CI.
 
-## M3: proof on a second project
+## M3: proof on the extracted core
 
-- Build a second, unrelated project end to end with the extracted core and no project code in it.
+The pre-extraction version already built two complete products. M3 proves the extracted core does the same:
+
+- Build a new, unrelated project end to end, from the kickoff prompt, with no project code in the core.
 - Publish the numbers: tasks landed, stuck, time per phase.
 
-**Exit:** a second project's plan lands through the factory with no change to `src/` made for that project.
+**Exit:** that project's plan lands through the factory with no change to `src/` made for that project.
 
 ## M4: ready to announce
 

@@ -12,6 +12,17 @@ problem. Every answer here came from a real run that failed without it.
 
 It is not for one-off prompts ("fix this bug now"): a coding agent in your editor is faster for that.
 
+## Problem 0: nobody wrote the plan
+
+An agent can build a task. Deciding what the tasks are, in what order, with what acceptance and under which rules is
+product and architecture work, and it usually stays in one person's head, so the agent guesses.
+
+**Solution: a planning team and a kickoff.** You start with one prompt. The kickoff interviews you, then a product
+owner agent writes the vision, personas, a PRD with testable acceptance and a release plan, and a CTO agent writes
+the architecture, decision records, the SDLC docs, the agents' rules, the plan and the factory config. You approve the
+PRD and the plan. During the build the same two agents answer the builder's questions, so you are asked only about
+the decisions you kept. See [getting started](getting-started.md), [the team](team.md) and [the lifecycle](sdlc.md).
+
 ## Problem 1: you are the loop
 
 A coding agent finishes a task and stops. Someone has to start the next one, run the tests, read the result, ask for
@@ -89,8 +100,8 @@ caches warm and run the agent's pre-review checks alongside the review instead o
 
 ## What stays your job
 
-- **Writing the plan.** Good tasks are small, have clear acceptance criteria and name what they must not break.
-  Tashfin can help with planning agents, but the plan is yours. See [writing tasks](design/task-format.md).
+- **The goal and two approvals.** Say what you want and why; approve the PRD and the plan. The planning team writes
+  them, but they are yours: read them. What makes a task good is in [the task format](design/task-format.md).
 - **Decisions only you can make:** money, credentials, legal commitments, the brand, and changing what a task
   delivers. With `--decide auto`, the factory takes the other open decisions the way your written rules say, and
   records each one in the report for you to check.

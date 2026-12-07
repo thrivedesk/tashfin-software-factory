@@ -5,9 +5,9 @@ The **kickoff** takes it from there: it interviews you, the planning team (a pro
 writes the product and engineering docs, the CTO writes the build plan and `tashfin.yaml`, you approve twice, and the
 queue starts building.
 
-> Status: the planning half (interview, docs, plan, config) works with the plugin's agents and kickoff skill in
-> [`plugin/`](../plugin/), drafted in M0. The build half (`tashfin gate`, `tashfin queue`, `tashfin dashboard`) lands
-> with the CLI in milestone M1 ([ROADMAP.md](../ROADMAP.md)).
+> Status: pre-alpha. Both halves run: the planning half with the plugin's agents and kickoff skill in
+> [`plugin/`](../plugin/), the build half with the `tashfin` CLI. The CLI is not on npm yet: install it from a checkout.
+> See [ROADMAP.md](../ROADMAP.md).
 
 ## 1. Install
 
@@ -16,8 +16,10 @@ queue starts building.
 /plugin marketplace add shamsbd71/tashfin-software-factory
 /plugin install tashfin@tashfin
 
-# the CLI the queue runs on (milestone M1)
-bun add -g tashfin
+# the CLI the queue runs on (Bun 1.3 or later; from a checkout until it is published)
+git clone git@github.com:shamsbd71/tashfin-software-factory.git
+cd tashfin-software-factory && bun install && bun link
+tashfin --version
 ```
 
 ## 2. Paste a kickoff prompt

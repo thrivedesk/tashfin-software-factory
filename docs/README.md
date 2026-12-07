@@ -19,7 +19,7 @@
 - [Safety model](safety-model.md): what the agent can do on your machine and how the factory contains it.
 - [Glossary](glossary.md).
 
-## Design (drafts for milestone M1)
+## Design
 
 - [Project configuration](design/configuration.md): `tashfin.yaml` and the `tashfin/` folder.
 - [The plan and writing good tasks](design/task-format.md).

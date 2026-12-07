@@ -4,7 +4,7 @@ Tashfin works today inside the project it was built for. This roadmap takes it f
 team can install. Each milestone has exit criteria; a milestone is done when they hold, not when its tasks are
 written.
 
-## M0: docs, design and layout (current)
+## M0: docs, design and layout (done)
 
 - README, problem and solution, benefits, why another factory, how it works, comparison, safety model, glossary.
 - Contribution guide, code of conduct, security policy, support, governance, issue and pull request templates.
@@ -15,7 +15,7 @@ written.
 
 **Exit:** a reader can explain what Tashfin does, why, and how a project would configure it, without seeing code.
 
-## M1: extract the core
+## M1: extract the core (done 2026-12-08)
 
 1. **Core and project split** ([ADR 5](docs/adr/0005-core-and-project-config.md)): move the queue, lanes, port claims,
    worktrees, CPU and disk rules, launcher, ladder, final check, landing, usage-limit waits, dashboard, timing
@@ -34,14 +34,18 @@ written.
 **Exit:** the core has no reference to the first project; the first project runs on the extracted core with only
 its own config.
 
-## M2: portable and tested
+**Met:** a privacy scan of the code, the plugin and the history finds no name, path, address or rule of the first
+projects. On a copy of the second project, with only a `tashfin.yaml` of its own and its plan in the task format,
+`tashfin plan check` accepts its 255 tasks in 41 milestones, `plan status` finds the 167 landed from git history,
+`gate --list` applies its 17 checks, `queue --dry` picks the same next task, and the end-to-end selection equals the
+old tool's on its last 8 landings. The Python preset came early (it was planned for M2).
+
+## M2: portable and tested (current)
 
 - **Linux** alongside macOS: no APFS-only copies, no `caffeinate`, memory from `/proc/meminfo`.
 - **Docker optional**: projects without compose work.
-- **A test suite for the factory**: check runner and guard on fixture repos, the port-claim race, the queue's ready
-  logic, end-to-end selection over recorded histories, landing under the lock.
+- **A test suite for the factory** in CI on both systems (the suites exist: [tests/README.md](tests/README.md)).
 - **Optional container sandbox** for a lane's agent.
-- **Python preset.**
 
 **Exit:** the suite runs green on macOS and Linux in CI.
 

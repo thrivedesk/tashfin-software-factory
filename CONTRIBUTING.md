@@ -3,8 +3,8 @@
 Thank you for helping. This guide covers how we work: where to start, how to propose a change, and what a good pull
 request looks like.
 
-> **Right now:** the repository is private and pre-alpha while the core is extracted from its first project
-> (milestone M1 in [ROADMAP.md](ROADMAP.md)). Contributions are by invitation until the public release. Everything
+> **Right now:** the repository is private and pre-alpha: the core is extracted (milestone M1) and is being made
+> portable and proven on a new project (M2, M3 in [ROADMAP.md](ROADMAP.md)). Contributions are by invitation until the public release. Everything
 > below applies to invited contributors now and to everyone after the release.
 
 ## Ground rules
@@ -35,8 +35,6 @@ Changes to the trust boundary ([ADR 3](docs/adr/0003-launcher-is-the-trust-bound
 
 ## Development setup
 
-> The code lands in milestone M1. This is the planned setup.
-
 Requirements: [Bun](https://bun.sh) 1.2 or later, git, and [Claude Code](https://claude.com/claude-code) for
 end-to-end runs. Docker is needed only for projects that use compose.
 
@@ -44,13 +42,13 @@ end-to-end runs. Docker is needed only for projects that use compose.
 git clone git@github.com:shamsbd71/tashfin-software-factory.git
 cd tashfin-software-factory
 bun install
-bun test                 # the factory's own tests
-bun run lint             # formatting and lint
-bun run check            # types
+bunx tsc --noEmit        # types
+bun test                 # the factory's own tests (a fake agent; no network, no usage)
+bun src/cli.ts --help    # the CLI from your checkout
 ```
 
-End-to-end runs against `examples/` use a real agent session and spend usage; they are opt-in
-(`bun run test:e2e`).
+The suites are listed in [tests/README.md](tests/README.md). A run against a real agent session spends usage and is
+done by hand on a scratch copy of an example.
 
 ## Coding standards
 

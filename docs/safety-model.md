@@ -26,9 +26,9 @@ secrets you would not give to one.
 | Guard | Rejects edits to protected paths and check-weakening changes | in use |
 | Read-only reviewers and investigator | Agents that judge cannot change code | in use |
 | Decisions boundary | Money, credentials, legal, brand and scope changes stop for you | in use |
-| Land as pull request by default | A person (or your CI) sees every change before `main` | planned default (M1) |
-| Protected paths on by default | CI config, the factory's config, acceptance tests | planned default (M1) |
-| Secrets files never read | `.env*`, key files and the like are excluded from agent reads by default | planned (M1) |
+| Land as pull request by default | A person (or your CI) sees every change before `main` | default when the project has a remote (`tashfin init`); the queue refuses `none` |
+| Protected paths on by default | CI config, the factory's config, acceptance tests | on; the guard rejects a task that touches them |
+| Secrets files never read | `.env*`, key files and the like are denied to the agent session's read and write tools, and the guard rejects adding one; best effort against a shell command that reads them | on |
 | Container sandbox | Optional: run each lane's agent in a container with only its worktree mounted | planned (M2) |
 
 ## What it does not do

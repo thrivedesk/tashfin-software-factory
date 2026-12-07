@@ -11,10 +11,10 @@ worktree, ports and build cache, and one agent session that keeps its context fr
 last review round. A task lands on `main` (or as a pull request) only when the factory itself, not the agent, has
 re-run every check on the exact commit that lands and an independent reviewer has passed that commit.
 
-> **Status: pre-alpha, private.** This repository holds the design, the docs and the layout first. The code moves
-> here from its first home in milestone M1 (see [ROADMAP.md](ROADMAP.md)). The planning agents and the kickoff are
-> drafted in [`plugin/`](plugin/); the `tashfin` commands shown below describe the planned interface and do not run
-> yet.
+> **Status: pre-alpha, private.** The core is extracted (milestone M1): the `tashfin` CLI, the queue, the launcher,
+> the checks, the dashboard and the plugin's agents run from this repository, and the first project runs on them with
+> only its own config. Next: Linux and a factory CI (M2), then a new project built end to end on it (M3). See
+> [ROADMAP.md](ROADMAP.md). Not yet on npm: run it from a checkout (`bun link` puts `tashfin` on your path).
 
 ---
 
@@ -154,8 +154,9 @@ exists. There are prompts for an existing codebase and for adding work to a runn
 /plugin marketplace add shamsbd71/tashfin-software-factory
 /plugin install tashfin@tashfin
 
-# the CLI the queue runs on (milestone M1)
-bun add -g tashfin
+# the CLI the queue runs on (from a checkout until it is published)
+git clone git@github.com:shamsbd71/tashfin-software-factory.git && cd tashfin-software-factory && bun install && bun link
+cd <your project> && tashfin init
 tashfin queue --dry        # what runs first
 tashfin dashboard          # http://localhost:7777
 ```
@@ -204,13 +205,13 @@ and end-to-end tests on Docker Compose, it landed **more than 170 tasks between 
 them unattended, each through the full check-and-review flow. Measured over those runs, time splits roughly **54%
 building, 34% review and fixes, 11% the launcher's final check**.
 
-That history is why the design is opinionated: every rule here comes from a run that went wrong without it. It is also
-why the first job is extraction: today the code lives inside those products and knows too much about them
-([ROADMAP.md](ROADMAP.md), milestone M1).
+That history is why the design is opinionated: every rule here comes from a run that went wrong without it. The code
+was then extracted from those products (milestone M1): the core now holds no project's names or rules, and the
+second product's plan of 255 tasks, its 17 checks and its end-to-end map load on the core from its own config alone.
 
-Configuration is one file, `tashfin.yaml`, plus a `tashfin/` folder, written by the CTO agent; the draft is in
-[docs/design/configuration.md](docs/design/configuration.md), and the plan format in
-[docs/design/task-format.md](docs/design/task-format.md).
+Configuration is one file, `tashfin.yaml`, plus a `tashfin/` folder, written by the CTO agent (or started by
+`tashfin init`): [docs/design/configuration.md](docs/design/configuration.md); the plan format:
+[docs/design/task-format.md](docs/design/task-format.md); a full example: [examples/rust-react/](examples/rust-react/).
 
 ## Repository layout
 
@@ -226,13 +227,13 @@ GOVERNANCE.md          who decides what
 AGENTS.md, CLAUDE.md   rules for coding agents working on this repository
 docs/                  getting started, the problem and solution, how it works, the team, the lifecycle,
                        the dashboard, comparison, safety, licensing, design drafts, ADRs
-plugin/                the Claude Code plugin: the kickoff skill and the agents (product owner, CTO; builder,
-                       reviewer and investigator in M1)
+plugin/                the Claude Code plugin: the kickoff skill and the agents (product owner, CTO, builder,
+                       reviewer, investigator)
 .claude-plugin/        the marketplace entry that installs the plugin
-src/                   the CLI and core (lands in M1): queue, run, gate, guard, review, land, lanes, dashboard
+src/                   the CLI and core: init, plan, queue, run, gate, guard, rules, lanes, e2e, dashboard
 presets/               default checks per stack: Rust, Node/TypeScript, Python
 schemas/               JSON Schemas for tashfin.yaml and the task file
-examples/              sample projects the factory builds end to end
+examples/              sample project configs: a small Node service, a Rust + React app
 tests/                 tests of the factory itself
 .github/               issue and pull request templates, code owners
 ```
@@ -240,15 +241,16 @@ tests/                 tests of the factory itself
 ## Safety
 
 Tashfin runs coding agents **with wide permissions on your machine** and can land code on your main branch. Read
-[the safety model](docs/safety-model.md) before you point it at anything you care about. The planned defaults:
-land as a pull request, protected paths on, secrets files never read, and an optional container sandbox.
+[the safety model](docs/safety-model.md) before you point it at anything you care about. The defaults: land as a
+pull request when the project has a remote, protected paths on, secrets files never read; an optional container
+sandbox is planned (M2).
 
 ## Roadmap
 
 | Milestone | What |
 |---|---|
-| **M0** | Docs, design and repository layout (this) |
-| **M1** | Extract the core; the CLI; the plugin's builder, reviewer and investigator; one config file; Node/TypeScript and Rust presets |
+| **M0** | Docs, design and repository layout (done) |
+| **M1** | Extract the core; the CLI; the plugin's builder, reviewer and investigator; one config file; Node/TypeScript, Rust and Python presets (done) |
 | **M2** | Linux support, Docker optional, a test suite for the factory itself |
 | **M3** | Proof: a new project built end to end on the extracted core, with no project code in it (the pre-extraction version already built two) |
 | **M4** | Install, quick start, docs site; the launch checklist done |

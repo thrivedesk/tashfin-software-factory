@@ -17,3 +17,13 @@ All notable changes to this project are written here. The format follows
 - The Claude Code plugin's first drafts: the `kickoff` skill and the `product-owner` and `cto` agents, with a
   marketplace entry.
 - MIT licence (ADR 9).
+- Milestone M1, the core: the `tashfin` CLI (`init`, `plan`, `gate`, `run`, `approve`, `runs`, `queue`, `dashboard`);
+  the plan format with milestones, checks and briefs; checks by stage with fast and full modes, caches, locks and
+  required tools; the guard (protected paths, forbidden added patterns, config that only grows stricter, secrets
+  files) and rule packs; lanes with worktrees, atomic port claims, per-lane environment and disk sweeps; the launcher
+  (one agent session per task, usage-limit waits, the final check on the commit that lands, landing on `main` or as a
+  pull request, the plan gate); the queue (ready tasks, retries, adoption after a restart, pause, resume, stop,
+  milestone allow-lists) and its watchdog; end-to-end spec selection from a map; the dashboard with per-task reports.
+- Presets for Rust, Node/TypeScript and Python; the `rust-react` example; the builder, reviewer and investigator
+  agents with project prompt files and extra lenses; tests for every module on temporary repositories with a fake
+  agent.

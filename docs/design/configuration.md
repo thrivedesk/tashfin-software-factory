@@ -1,8 +1,8 @@
-# Design draft: project configuration
+# Project configuration
 
-> Status: **draft** for milestone M1. Names and shapes may change until the first release. The schema is
+> Status: built in milestone M1. Names and shapes may still change until the first release. The schema is
 > [`schemas/tashfin.schema.json`](../../schemas/tashfin.schema.json); a full example is
-> [`examples/minimal/tashfin.yaml`](../../examples/minimal/tashfin.yaml).
+> [`examples/rust-react/tashfin.yaml`](../../examples/rust-react/tashfin.yaml).
 
 ## Goal
 
@@ -90,7 +90,11 @@ checks:
     run: npm run build
 
 e2e:
-  run: npx playwright test {specs}
+  setup: docker compose -f infra/compose.yaml up -d --wait --build
+  run: npx playwright test {specs}   # {specs}: the selected specs, or nothing for a full run
+  retry: npx playwright test --last-failed
+  teardown: docker compose -f infra/compose.yaml down -v --remove-orphans
+  specs: e2e                  # where spec files live (paths in the map are relative to it)
   map: tashfin/e2e-map.yaml
   full_every: 5               # every spec after this many landings without a full run
   full_on_milestone_close: true
@@ -125,8 +129,11 @@ A preset supplies default `checks`, cache directories, the fast-mode package sel
 change touches and their dependents" for Rust) and guard patterns for its ecosystem. A project's own `checks` replace
 the preset's list; `checks_extra` adds to it.
 
-## Open questions
+## Decided in M1
 
-- Should `review.high_when` live in the plan (per task) only, or both?
-- Prompt fragments as plain Markdown appended to the core prompts, or named slots?
-- How much of a rule pack can be data (regex and paths) before it needs code?
+- `review.high_when` lives in the config (paths); a task can also say `risk: high` in the plan. Either makes it
+  high-risk.
+- Prompt fragments are plain Markdown appended to the core prompts: `tashfin/prompts/<agent>.md` under "This project",
+  and one file per extra review lens in `tashfin/prompts/lenses/`.
+- Rule packs are data only (`forbid`, `require`, `forbid_file`, with globs and `except`); anything that needs code is
+  a project check in `checks` that runs the project's own script.

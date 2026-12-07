@@ -86,7 +86,7 @@ When the agent says `ready`, the launcher, not the agent:
 
 One lane lands at a time. Modes:
 
-- `pr`: push the branch and open a pull request (the planned default);
+- `pr`: push the branch and open a pull request (the default when the project has a remote);
 - `main`: squash onto `main` with the commit message `<ID>: <title>`;
 - `none`: keep the branch.
 
@@ -131,5 +131,5 @@ the launcher's final check and verified outcome, and the session and event logs.
 ## Configuration
 
 Everything project-specific lives in `tashfin.yaml` and a `tashfin/` folder: checks, the end-to-end map, guard rules,
-rule packs, the task file location, prompt fragments, ports, the compose file and the landing mode. The draft:
+rule packs, the task file location, prompt fragments, ports, the compose file and the landing mode. The reference:
 [design/configuration.md](design/configuration.md).

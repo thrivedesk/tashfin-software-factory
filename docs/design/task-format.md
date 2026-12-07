@@ -1,6 +1,6 @@
-# Design draft: the plan and how to write good tasks
+# The plan and how to write good tasks
 
-> Status: **draft** for milestone M1. The schema is [`schemas/tasks.schema.json`](../../schemas/tasks.schema.json);
+> Status: built in milestone M1; may still change until the first release. The schema is [`schemas/tasks.schema.json`](../../schemas/tasks.schema.json);
 > an example is [`examples/minimal/plan/tasks.yaml`](../../examples/minimal/plan/tasks.yaml).
 
 ## The task file

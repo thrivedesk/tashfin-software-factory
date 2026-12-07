@@ -1,6 +1,6 @@
 # 5. Split the core from project configuration
 
-- Status: proposed (milestone M1)
+- Status: accepted (built in milestone M1)
 - Date: 2026-12-07
 
 ## Context
@@ -20,4 +20,4 @@ Python) supply defaults. The first project's configuration becomes an example.
 
 - A test: the core must build a second project with no project code in it (milestone M3).
 - Prompts become templates with slots; the core prompts must stay project-neutral.
-- See docs/design/configuration.md for the draft shape.
+- See docs/design/configuration.md for the shape.

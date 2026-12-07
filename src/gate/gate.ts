@@ -63,6 +63,8 @@ export type GateOptions = {
   skip?: string[];
   out?: string;
   logDir?: string;
+  /** Ignore `cache` and run every check: the launcher's own gate, which must not trust stamps in the checkout. */
+  noCache?: boolean;
   log?: (s: string) => void;
 };
 
@@ -226,9 +228,10 @@ export async function runGate(o: GateOptions): Promise<GateResult> {
       log(`e2e: ${selection.scope === 'all' ? 'every spec' : `${selection.specs.length} related spec(s)`} (${selection.why.slice(0, 3).join('; ')}${selection.why.length > 3 ? '; …' : ''})`);
     }
 
-    const key = g.cache ? hashOf(g.cache.key) : '';
+    // The key covers the command too; the stamp lives in the checkout, so only runs that may trust the checkout use it.
+    const key = g.cache ? createHash('sha1').update(cmd + '\0' + hashOf(g.cache.key)).digest('hex') : '';
     const stamp = g.cache ? join(cwd, g.cache.stamp) : '';
-    if (g.cache && existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === key) {
+    if (g.cache && !o.noCache && existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === key) {
       return { name: g.name, stage, status: 'pass', code: 0, seconds: 0, reason: `cached: ${g.cache.key.join(', ')} unchanged`, command: cmd };
     }
 

@@ -105,3 +105,12 @@ describe('gate', () => {
     expect(listChecks(p.cfg)).toEqual(['0 guard            applies', '1 a                not applicable: no nope']);
   });
 });
+
+test('noCache ignores a stamp in the checkout', async () => {
+  const root = tempRepo({ 'README.md': '# x\n', '.gitignore': '.cache/\n' });
+  const cfg = fromObject({ version: 1, project: { name: 'x' }, checks: [{ name: 'install', run: 'true', cache: { key: ['README.md'], stamp: '.cache/stamp' } }] }, root);
+  const state = tempDir();
+  await runGate({ cfg, state, log: () => {} });
+  expect((await runGate({ cfg, state, log: () => {} })).gates[1].reason).toMatch(/cached/);
+  expect((await runGate({ cfg, state, noCache: true, log: () => {} })).gates[1].reason).toBeUndefined();
+});

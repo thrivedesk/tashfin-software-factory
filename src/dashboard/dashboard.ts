@@ -155,6 +155,7 @@ const PAGE = /* html */ `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${ CSS }</style></head><body>
 <header><h1>Tashfin · live build <span id="repo" class="mute" style="font-weight:400"></span></h1><span id="alive" class="pill"></span><div class="bar"><i id="bar"></i></div><span id="count" class="mute"></span><a href="/reports">Task reports</a><span id="upd" class="mute" style="margin-left:auto"></span></header>
+<div class="wrap" style="padding-bottom:0"><div id="done" class="card" style="display:none;border-color:#16a34a"><h2>✅ Completed</h2><p>Every task in the plan has landed. Per-task reports: <a href="/reports">Task reports</a>.</p></div></div>
 <dialog id="modal"><div class="mhead"><b id="mtitle"></b><button onclick="document.getElementById('modal').close()">Close</button></div><div id="mbody" class="mbody"></div></dialog>
 <main><section id="left"></section><aside><div class="card"><h2>All tasks</h2><div id="list" class="list"></div></div></aside></main>
 <script>
@@ -163,7 +164,7 @@ const ago=t=>{if(!t)return'';const s=Math.round((Date.now()-new Date(t))/1000);r
 const mins=t=>t?Math.round((Date.now()-new Date(t))/60000):0;
 const time=t=>t?new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
 function render(d){
- const hl=d.health||{level:d.alive?'ok':'bad',headline:d.alive?'Working':'Queue stopped',checks:[]};document.getElementById('alive').className='pill '+({ok:'live',wait:'amber',bad:'dead'}[hl.level]);document.getElementById('alive').textContent='● '+hl.headline;
+ const hl=d.health||{level:d.alive?'ok':'bad',headline:d.alive?'Working':'Queue stopped',checks:[]};document.getElementById('done').style.display=d.completed?'block':'none';document.getElementById('alive').className='pill '+({ok:'live',wait:'amber',bad:'dead'}[hl.level]);document.getElementById('alive').textContent='● '+hl.headline;
  document.getElementById('bar').style.width=(100*d.done/d.total)+'%';document.getElementById('count').textContent=d.done+' of '+d.total+' tasks done';
  document.getElementById('upd').textContent='updated '+new Date().toLocaleTimeString();
  document.getElementById('repo').textContent=(d.project||'')+' · lands as '+(d.land||'');
@@ -332,15 +333,22 @@ export function createDashboard(cfg: Config, state: string) {
   }
 
   /** Whether the build is really moving, not only whether the queue process exists. */
-  function health(runningIds: string[], qlog: any[], ps: Proc[]) {
+  function health(runningIds: string[], qlog: any[], ps: Proc[], taskStates: { id: string; status: string }[] = []) {
     const checks: Check[] = [];
     const pid = Number(existsSync(join(state, 'queue.pid')) ? readFileSync(join(state, 'queue.pid'), 'utf8') : 0) || undefined;
     const queue = pid && aliveAs(pid, QUEUE_NEEDLE) ? ps.find((p) => p.pid === pid) : undefined;
     const launch = readJson(join(state, 'queue.launch.json')) ?? {};
     const lanes = Number(launch.argv?.[launch.argv.indexOf('--lanes') + 1]) || Number(launch.env?.TASHFIN_LANES) || cfg.lanes.max;
     const beat = Date.now() - (mtimeMs(join(state, 'queue.heartbeat')) || -Infinity);
+    // The queue ended on its own (nothing left it could start) and has not been started since.
+    const lastQueue = [...qlog].reverse().find((e: any) => ['queue.end', 'queue.stop', 'task.start'].includes(e.event));
+    const ended = !queue && !runningIds.length && lastQueue?.event === 'queue.end';
+    const open = taskStates.filter((t) => t.status !== 'landed' && t.status !== 'deferred');
+    const finished = ended ? { left: open } : undefined;
     checks.push(
-      !queue
+      finished
+        ? { level: finished.left.length ? 'wait' : 'ok', label: 'Queue process', detail: finished.left.length ? `finished: nothing more it can start (${finished.left.map((t) => `${t.id} ${t.status}`).slice(0, 8).join(', ')})` : 'finished: every task landed' }
+        : !queue
         ? { level: 'bad', label: 'Queue process', detail: pid ? "not running, but queue.pid is still there (it crashed or was killed): the dashboard's watchdog restarts it within a few minutes" : 'not running: nothing new will start' }
         : beat > STALE_MS
           ? { level: 'bad', label: 'Queue loop stalled', detail: `the process is alive but its loop has not turned ${Number.isFinite(beat) ? `for ${Math.round(beat / 60_000)} min` : 'since it started'}: the dashboard's watchdog restarts it within a few minutes` }
@@ -403,6 +411,11 @@ export function createDashboard(cfg: Config, state: string) {
     const level = bad ? 'bad' : busy ? 'ok' : 'wait';
     const warnings = checks.filter((c) => c.level === 'wait').length;
     const badTask = Object.entries(tasks).find(([, c]) => c === bad)?.[0];
+    const landed = taskStates.filter((t) => t.status === 'landed').length;
+    if (finished) {
+      const headline = finished.left.length ? `Finished · ${landed} of ${taskStates.length} landed, ${finished.left.length} need${finished.left.length === 1 ? 's' : ''} you` : `Completed · all ${landed} tasks landed`;
+      return { level: finished.left.length ? ('wait' as const) : ('ok' as const), headline, checks, tasks, alive: false, completed: !finished.left.length, needsYou: finished.left.map((t) => t.id) };
+    }
     const headline = !queue
       ? 'Queue stopped'
       : bad
@@ -414,7 +427,7 @@ export function createDashboard(cfg: Config, state: string) {
             : paused
               ? 'Paused'
               : (checks.find((c) => c.label === 'New starts')?.detail ?? 'Between tasks');
-    return { level, headline, checks, tasks, alive: !!queue };
+    return { level, headline, checks, tasks, alive: !!queue, completed: false, needsYou: [] as string[] };
   }
 
   /** analyze() reads the whole session log, so results are kept until the run's files change (at most every 20 s while live). */
@@ -438,7 +451,14 @@ export function createDashboard(cfg: Config, state: string) {
     }
     const ledger = readLedger(state);
     const onBase = landedOnBase(cfg);
-    const status = (id: string) => (onBase.has(id) ? 'landed' : (ledger[id]?.status ?? 'waiting'));
+    const held = new Set(plan.milestones.filter((m) => m.held).map((m) => m.id));
+    const status = (id: string) => {
+      if (onBase.has(id)) return 'landed';
+      const t = plan.tasks.find((x) => x.id === id);
+      // Deferred tasks and held milestones are not the queue's to build: they never keep a build from "completed".
+      if (!ledger[id] && (t?.deferred || (t?.milestone && held.has(t.milestone)))) return 'deferred';
+      return ledger[id]?.status ?? 'waiting';
+    };
     const msName = (id?: string) => {
       const m = plan.milestones.find((x) => x.id === id);
       return m ? `${m.id} · ${m.title}` : (id ?? 'No milestone');
@@ -450,6 +470,7 @@ export function createDashboard(cfg: Config, state: string) {
       runningAll.map((t) => t.id),
       qlog,
       processes(),
+      tasks,
     );
     const landedMinutes = Object.values(ledger)
       .map((e) => (e.status === 'landed' ? num(e.minutes) : 0))
@@ -460,6 +481,7 @@ export function createDashboard(cfg: Config, state: string) {
       land: cfg.land.mode === 'pr' ? 'pull requests' : cfg.land.mode === 'main' ? (hasRemote(cfg.root) ? `pushes to origin/${cfg.project.default_branch}` : `local ${cfg.project.default_branch}`) : 'branches kept',
       taskError: planError,
       alive: h.alive,
+      completed: h.completed,
       health: h,
       done: tasks.filter((t) => t.status === 'landed').length,
       total: tasks.length,

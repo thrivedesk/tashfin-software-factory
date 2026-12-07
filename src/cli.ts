@@ -13,6 +13,9 @@
  *   tashfin queue [--dry] [--lanes n] [--max-tasks n] [--only A,B] [--land pr|main] [--thorough]
  *   tashfin queue --pause [--only A,B] | --resume | --stop
  *   tashfin dashboard [--port 7777]
+ *   tashfin start [--port 7777] [--lanes n] [--land pr|main] [--only A,B] [--thorough] [--no-dashboard]
+ *   tashfin status [--json]          exit 0 completed, 10 running, 11 finished with tasks needing you, 12 stopped
+ *   tashfin stop [--all]             --all also stops the dashboard
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -227,6 +230,29 @@ async function main(): Promise<number> {
       const { serve } = await import('./dashboard/dashboard.ts');
       serve(cfg, state, { port: num('--port') });
       return await new Promise<number>(() => {});
+    }
+
+    case 'start': {
+      const { cfg, state } = project();
+      const { start } = await import('./start/start.ts');
+      const r = await start(cfg, state, { port: num('--port'), lanes: num('--lanes'), land: opt('--land'), only: list('--only'), thorough: flag('--thorough'), noDashboard: flag('--no-dashboard') });
+      for (const l of r.lines) console.log(l);
+      return r.code;
+    }
+
+    case 'status': {
+      const { cfg, state } = project();
+      const { status, statusText, STATUS_CODE } = await import('./start/start.ts');
+      const s = status(cfg, state, num('--port'));
+      console.log(flag('--json') ? JSON.stringify(s, null, 2) : statusText(s));
+      return STATUS_CODE[s.state];
+    }
+
+    case 'stop': {
+      const { state } = project();
+      const { stop } = await import('./start/start.ts');
+      for (const l of stop(state, flag('--all'))) console.log(l);
+      return 0;
     }
 
     default:

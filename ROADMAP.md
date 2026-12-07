@@ -49,6 +49,13 @@ old tool's on its last 8 landings. The Python preset came early (it was planned 
 
 **Exit:** the suite runs green on macOS and Linux in CI.
 
+**Met:** 88 tests green on `ubuntu-latest` and `macos-latest` in CI (and on Linux arm64 in a container); every suite
+runs without Docker or a compose file. CI found one real Linux bug on the way (keep-awake that refused on servers
+stopped the queue from starting). Also in M2, for the people and agents who will use it: `tashfin start`, `status`,
+`wait` and `stop`, the dashboard's Completed state, the `operate` skill, the reference for agents and `llms.txt`.
+The sandbox was hardened twice after automated security reviews (read-only git, private env file, the final check in
+the container, admin files checked after every sandboxed command).
+
 ## M3: proof on the extracted core
 
 The pre-extraction version already built two complete products. M3 proves the extracted core does the same:

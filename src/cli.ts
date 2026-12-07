@@ -10,7 +10,7 @@
  *                    [--review-rounds n] [--fix-rounds n]
  *   tashfin approve <ID> [--revise "…"]
  *   tashfin runs [<ID>]
- *   tashfin queue [--dry] [--lanes n] [--max-tasks n] [--only A,B] [--land pr|main|none]
+ *   tashfin queue [--dry] [--lanes n] [--max-tasks n] [--only A,B] [--land pr|main] [--thorough]
  *   tashfin dashboard [--port 7777]
  */
 import { mkdirSync } from 'node:fs';
@@ -211,6 +211,7 @@ async function main(): Promise<number> {
         maxTasks: num('--max-tasks'),
         only: list('--only'),
         land: opt('--land') as any,
+        thorough: flag('--thorough'),
         argv: argv.slice(1),
       });
     }

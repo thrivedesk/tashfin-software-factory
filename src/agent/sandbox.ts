@@ -1,71 +1,145 @@
 /**
- * The optional container sandbox for an agent session (`sandbox:` in tashfin.yaml). The session sees, at the same
- * absolute paths as on the host:
- *   - the task's worktree (read-write) and the repository's git directory (read-write: commits write objects there),
- *   - the run directory (read-write; the agent's home for the session lives in it, so --resume works),
- *   - the lane directory (build caches) and the machine-wide lock directory (read-write),
- *   - Tashfin itself (read-only: the gate runs from it),
- * and nothing else of the host: not the main checkout's working files (where .env files live), not the home
- * directory, not the host's environment beyond the lane's variables and the names in `pass_env`. The launcher still
- * runs the final check and lands outside the container: the sandbox narrows what a session can reach, it does not
- * move the trust boundary (ADR 3).
+ * The optional container sandbox (`sandbox:` in tashfin.yaml) for a task's agent session and for the launcher's final
+ * check. Inside, at the same absolute paths as on the host:
+ *   - the task's worktree (read-write);
+ *   - the repository's git directory read-only, with only what a commit writes made writable: `objects`, `refs`,
+ *     `logs` and this worktree's own admin directory. Hooks, config and `info` stay read-only, so nothing the session
+ *     does can make a later git command on the host run its code;
+ *   - the run directory (read-write; the session's home lives in it, so --resume works);
+ *   - the lane directory (build caches) and the machine-wide lock directory (read-write);
+ *   - Tashfin itself (read-only: the gate runs from it).
+ * The container's environment travels in an env file written in a directory the container cannot see; the runtime
+ * itself runs with the host's own environment (its config and credential helpers are never under the container's
+ * control). Not inside: the home directory, the main checkout's working files (where .env files live), and every
+ * host variable but the lane's, the git identity and `pass_env`.
+ *
+ * What it does not do: a hostile session can still write a test that lies about its result inside the container. The
+ * sandbox keeps the agent's code off the host and away from secrets; landing as a pull request keeps a person in the
+ * loop (docs/sandbox.md).
  */
-import { mkdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import type { Config } from '../config/types.ts';
 import { machineDir, TOOL_ROOT } from '../core/paths.ts';
 import { sh } from '../core/sh.ts';
 
-export type Wrapped = { argv: string[]; env: Record<string, string> };
+export type Wrapped = { argv: string[]; env: Record<string, string>; envFile: string; vars: Record<string, string>; cleanup: () => void };
 
+const gitPath = (wt: string, what: '--git-common-dir' | '--git-dir') => resolve(wt, sh(['git', 'rev-parse', what], { cwd: wt }).out.trim() || '.git');
 /** The git directory every worktree of the repository shares. */
-export const gitCommonDir = (wt: string) => resolve(wt, sh(['git', 'rev-parse', '--git-common-dir'], { cwd: wt }).out.trim() || '.git');
+export const gitCommonDir = (wt: string) => gitPath(wt, '--git-common-dir');
+/** This worktree's own admin directory (its HEAD and index). */
+export const worktreeAdminDir = (wt: string) => gitPath(wt, '--git-dir');
 
-/** The runtime command that runs `args` in the sandbox. Pure apart from the host facts passed in. */
+/** The runtime command line. Pure apart from the facts passed in. */
 export function sandboxArgv(
   sb: NonNullable<Config['sandbox']>,
-  o: { args: string[]; cwd: string; run: string; gitDir: string; env: Record<string, string>; hostEnv: Record<string, string | undefined>; uid?: number; gid?: number; socket?: string },
-): Wrapped {
-  const home = join(o.run, 'sandbox-home');
+  o: { args: string[]; cwd: string; run: string; gitDir: string; adminDir: string; envFile: string; lane?: string; machine: string; roFiles?: [string, string][]; uid?: number; gid?: number; socket?: string },
+): string[] {
   const vol = (src: string, dst = src, ro = false) => ['-v', `${src}:${dst}${ro ? ':ro' : ''}`];
-  const argv = [...sb.runtime.split(' '), 'run', '--rm', '-i', '--init', '--network', sb.network, '-w', o.cwd];
+  const argv = [...sb.runtime.split(' '), 'run', '--rm', '-i', '--init', '--network', sb.network, '-w', o.cwd, '--env-file', o.envFile];
   if (o.uid !== undefined && o.gid !== undefined) argv.push('--user', `${o.uid}:${o.gid}`);
-  argv.push(...vol(o.cwd), ...vol(o.run), ...vol(o.gitDir), ...vol(TOOL_ROOT, TOOL_ROOT, true));
-  const lane = o.env.TASHFIN_LANE_DIR;
-  if (lane) argv.push(...vol(lane));
-  argv.push(...vol(o.env.TASHFIN_MACHINE_DIR ?? machineDir()));
-  for (const m of sb.mounts) argv.push(...vol(m.source, m.target ?? m.source, m.readonly !== false));
+  argv.push(...vol(o.cwd), ...vol(o.run));
+  argv.push(...vol(o.gitDir, o.gitDir, true));
+  for (const d of ['objects', 'refs', 'logs']) argv.push(...vol(join(o.gitDir, d)));
+  if (o.adminDir !== o.gitDir) argv.push(...vol(o.adminDir));
+  argv.push(...vol(TOOL_ROOT, TOOL_ROOT, true));
+  if (o.lane) argv.push(...vol(o.lane));
+  argv.push(...vol(o.machine));
+  for (const [src, dst] of o.roFiles ?? []) argv.push(...vol(src, dst, true));
+  for (const m of sb.mounts) argv.push(...vol(m.source.replace(/^~(?=\/)/, process.env.HOME ?? '~'), m.target ?? m.source, m.readonly !== false));
   if (sb.docker_socket && o.socket) argv.push(...vol(o.socket, '/var/run/docker.sock'));
-  const env: Record<string, string> = { ...o.env, HOME: home, TASHFIN_HOME: join(o.run, 'sandbox-state') };
-  for (const k of sb.pass_env) if (o.hostEnv[k] !== undefined) env[k] = o.hostEnv[k]!;
-  // Values travel in the runtime's environment, not on its command line (where `ps` would show a credential).
-  for (const k of Object.keys(env).sort()) argv.push('-e', k);
   argv.push(...sb.extra_args, sb.image, ...o.args);
-  return { argv, env: { PATH: o.hostEnv.PATH ?? '/usr/bin:/bin', ...(o.hostEnv.DOCKER_HOST ? { DOCKER_HOST: o.hostEnv.DOCKER_HOST } : {}), ...env } };
+  return argv;
 }
 
-/** Wraps an agent call for the sandbox when the project configured one; otherwise runs it as it is. */
-export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string; env: Record<string, string> }): Wrapped | undefined {
-  if (!cfg.sandbox) return undefined;
-  mkdirSync(join(s.run, 'sandbox-home'), { recursive: true });
-  mkdirSync(join(s.run, 'sandbox-state'), { recursive: true });
-  // The host's git config is not in the container: commits keep the identity they would have had outside.
+/** The container's variables: the session's, a home and state inside the run directory, the git identity, pass_env. */
+export function sandboxVars(sb: NonNullable<Config['sandbox']>, o: { run: string; env: Record<string, string>; ident: Record<string, string>; hostEnv: Record<string, string | undefined> }) {
+  const vars: Record<string, string> = { ...o.ident, ...o.env, HOME: join(o.run, 'sandbox-home'), TASHFIN_HOME: join(o.run, 'sandbox-state') };
+  for (const k of sb.pass_env) if (o.hostEnv[k] !== undefined) vars[k] = o.hostEnv[k]!;
+  return vars;
+}
+
+/** An env file: one KEY=value a line. A value with a line break cannot be written and is refused by name. */
+export function envFileText(vars: Record<string, string>): string {
+  const bad = Object.entries(vars).filter(([, v]) => /[\r\n]/.test(v)).map(([k]) => k);
+  if (bad.length) throw new Error(`sandbox: these variables hold a line break and cannot be passed to the container: ${bad.join(', ')}`);
+  return Object.keys(vars).sort().map((k) => `${k}=${vars[k]}`).join('\n') + '\n';
+}
+
+function identity(cwd: string): Record<string, string> {
   const ident: Record<string, string> = {};
   for (const [who, key] of [['NAME', 'user.name'], ['EMAIL', 'user.email']] as const) {
-    const v = process.env[`GIT_AUTHOR_${who}`] ?? sh(['git', 'config', key], { cwd: s.cwd }).out.trim();
-    if (v) ident[`GIT_AUTHOR_${who}`] = ident[`GIT_COMMITTER_${who}`] = process.env[`GIT_COMMITTER_${who}`] ?? v;
-    if (v) ident[`GIT_AUTHOR_${who}`] = v;
+    const author = process.env[`GIT_AUTHOR_${who}`] ?? sh(['git', 'config', key], { cwd }).out.trim();
+    const committer = process.env[`GIT_COMMITTER_${who}`] ?? author;
+    if (author) ident[`GIT_AUTHOR_${who}`] = author;
+    if (committer) ident[`GIT_COMMITTER_${who}`] = committer;
   }
+  return ident;
+}
+
+let calls = 0;
+/** Wraps a command for the sandbox when the project configured one; otherwise undefined (run it as it is). */
+export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string; env: Record<string, string>; roFiles?: [string, string][] }): Wrapped | undefined {
+  const sb = cfg.sandbox;
+  if (!sb) return undefined;
+  for (const d of ['sandbox-home', 'sandbox-state']) mkdirSync(join(s.run, d), { recursive: true });
+  const gitDir = gitCommonDir(s.cwd);
+  for (const d of ['objects', 'refs', 'logs']) mkdirSync(join(gitDir, d), { recursive: true });
+  // Outside every mount: the run directory's parent's parent is the state directory, which the container never sees.
+  const dir = join(dirname(dirname(s.run)), 'sandbox-env');
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const envFile = join(dir, `${basename(s.run)}-${process.pid}-${++calls}.env`);
+  const vars = sandboxVars(sb, { run: s.run, env: s.env, ident: identity(s.cwd), hostEnv: process.env });
+  writeFileSync(envFile, envFileText(vars), { mode: 0o600 });
+  chmodSync(envFile, 0o600);
   const socket = process.env.DOCKER_HOST?.startsWith('unix://') ? process.env.DOCKER_HOST.slice(7) : '/var/run/docker.sock';
-  return sandboxArgv(cfg.sandbox, {
+  const argv = sandboxArgv(sb, {
     args,
     cwd: s.cwd,
     run: s.run,
-    gitDir: gitCommonDir(s.cwd),
-    env: { ...ident, ...s.env },
-    hostEnv: process.env,
+    gitDir,
+    adminDir: worktreeAdminDir(s.cwd),
+    envFile,
+    lane: s.env.TASHFIN_LANE_DIR,
+    machine: s.env.TASHFIN_MACHINE_DIR ?? machineDir(),
+    roFiles: s.roFiles?.filter(([src]) => existsSync(src)),
     uid: process.getuid?.(),
     gid: process.getgid?.(),
     socket,
   });
+  return { argv, env: { ...process.env } as Record<string, string>, envFile, vars, cleanup: () => rmSync(envFile, { force: true }) };
+}
+
+/** What git on the host trusts in a worktree's admin directory; recorded before a session and compared after. */
+export function adminFacts(wt: string): string {
+  const admin = worktreeAdminDir(wt);
+  const read = (f: string) => (existsSync(join(admin, f)) ? readFileSync(join(admin, f), 'utf8') : '');
+  return JSON.stringify({ admin, commondir: read('commondir'), gitdir: read('gitdir'), config: existsSync(join(admin, 'config.worktree')) });
+}
+
+/**
+ * Git on the host never runs a hook or fsmonitor while a sandboxed task runs: belt and braces over the read-only git
+ * directory. Applies to every git command this process and its children start.
+ */
+export function hardenHostGit(env: NodeJS.ProcessEnv = process.env) {
+  if (env.TASHFIN_GIT_HARDENED) return;
+  env.TASHFIN_GIT_HARDENED = '1';
+  const n = Number(env.GIT_CONFIG_COUNT ?? 0) || 0;
+  const add: [string, string][] = [['core.hooksPath', '/dev/null'], ['core.fsmonitor', 'false']];
+  add.forEach(([k, v], i) => {
+    env[`GIT_CONFIG_KEY_${n + i}`] = k;
+    env[`GIT_CONFIG_VALUE_${n + i}`] = v;
+  });
+  env.GIT_CONFIG_COUNT = String(n + add.length);
+}
+
+/** Puts back what adminFacts recorded (after a session changed it), so no later git command reads the session's. */
+export function restoreAdmin(before: string) {
+  const b = JSON.parse(before) as { admin: string; commondir: string; gitdir: string; config: boolean };
+  for (const f of ['commondir', 'gitdir'] as const) {
+    if (b[f]) writeFileSync(join(b.admin, f), b[f]);
+    else rmSync(join(b.admin, f), { force: true });
+  }
+  if (!b.config) rmSync(join(b.admin, 'config.worktree'), { force: true });
 }

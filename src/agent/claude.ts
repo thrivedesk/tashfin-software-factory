@@ -5,7 +5,7 @@
  */
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { wrap } from './sandbox.ts';
+import { adminFacts, restoreAdmin, wrap } from './sandbox.ts';
 import type { Config } from '../config/types.ts';
 import { TOOL_ROOT } from '../core/paths.ts';
 import { sleep } from '../core/sh.ts';
@@ -74,6 +74,8 @@ export function resetWait(text: string, now = new Date()): number | undefined {
   return ms > 23 * 3600_000 ? 5 * 60_000 : ms;
 }
 
+export class SandboxTampered extends Error {}
+
 export type Session = { id: string; run: string; cwd: string; env: Record<string, string>; cfg: Config; log: (event: string, data?: Record<string, unknown>) => void; notify?: (msg: string) => void };
 
 /** One call of the agent CLI; streams its events into <run>/session.jsonl. */
@@ -102,7 +104,9 @@ async function call(s: Session, prompt: string, resume: boolean): Promise<{ text
   const sessionEnv = { ...s.env, CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: String(5 * 3600_000) };
   const boxed = wrap(s.cfg, args, { cwd: s.cwd, run: s.run, env: sessionEnv });
   if (boxed && !resume) s.log('sandbox', { image: s.cfg.sandbox!.image, network: s.cfg.sandbox!.network, docker_socket: s.cfg.sandbox!.docker_socket });
+  const before = boxed ? adminFacts(s.cwd) : '';
   const proc = Bun.spawn(boxed?.argv ?? args, { cwd: s.cwd, env: boxed?.env ?? ({ ...process.env, ...sessionEnv } as Record<string, string>), stdout: 'pipe', stderr: 'pipe' });
+  if (boxed) proc.exited.finally(() => boxed.cleanup());
   let text = '';
   let isError = false;
   let buf = '';
@@ -138,6 +142,12 @@ async function call(s: Session, prompt: string, resume: boolean): Promise<{ text
   }
   const err = await new Response(proc.stderr).text();
   const code = await proc.exited;
+  if (boxed && adminFacts(s.cwd) !== before) {
+    // The session changed where git on the host would look for its config: nothing of this run may be trusted.
+    restoreAdmin(before);
+    s.log('sandbox.tampered', { before });
+    throw new SandboxTampered('The session changed the worktree\'s git admin files (commondir, gitdir or config.worktree); the run is stopped and nothing lands.');
+  }
   if (closing) return (clearTimeout(closing), { text, isError: false });
   if (err.trim()) appendFileSync(join(s.run, 'session.stderr'), err);
   return { text: text || err, isError: isError || code !== 0 };

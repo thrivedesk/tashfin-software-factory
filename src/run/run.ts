@@ -15,7 +15,8 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Config } from '../config/types.ts';
-import { buildAgents, drive, runSettings, type Session } from '../agent/claude.ts';
+import { buildAgents, drive as driveSession, runSettings, SandboxTampered, type Session } from '../agent/claude.ts';
+import { hardenHostGit, wrap } from '../agent/sandbox.ts';
 import { readJson } from '../core/fsx.ts';
 import { baseRef, fetchBase, hasRemote, refExists } from '../core/git.ts';
 import { TOOL_ROOT } from '../core/paths.ts';
@@ -118,6 +119,7 @@ export function pendingVerification(dir: string, cwd: string, head: string) {
 
 /** Starts a new run of task `id`. Resolves with the outcome (the process is not exited). */
 export async function runTask(cfg: Config, state: string, id: string, o: RunOptions = {}): Promise<Final> {
+  if (cfg.sandbox) hardenHostGit();
   const remote = hasRemote(cfg.root);
   const BASE_REF = baseRef(cfg.root, cfg.project.default_branch);
   const land = o.land ?? cfg.land.mode;
@@ -293,6 +295,18 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
   // The run's names as environment variables too, so `$RUN/…` and `$GATE …` in the agent's shell commands work.
   Object.assign(env, { RUN, TASK: id, BASE: BASE_REF, GATE: `${CLI} gate`, WORKTREE: wt });
   const session: Session = { id: st.session, run: RUN, cwd: wt, env, cfg, log, notify };
+  // A sandboxed session that tampers with git's admin files ends the run: nothing it did is trusted or landed.
+  let tampered = '';
+  const drive = async (...a: Parameters<typeof driveSession>) => {
+    if (tampered) return;
+    try {
+      await driveSession(...a);
+    } catch (e) {
+      if (!(e instanceof SandboxTampered)) throw e;
+      tampered = e.message;
+      writeFileSync(join(RUN, 'result.json'), JSON.stringify({ status: 'stuck', reason: tampered }));
+    }
+  };
   if (!x.landNow) await drive(session, prompt, x.resuming);
 
   let result: any = x.landNow ? { status: 'ready', reason: 'approved by the owner' } : (readJson(join(RUN, 'result.json')) ?? { status: 'stuck', reason: 'The session ended without writing result.json' });
@@ -330,7 +344,11 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
       const rerun = attempt === 2 && first?.sha === head ? ['guard', ...again] : null;
       log('final-gate.start', { head, attempt, ...(rerun ? { only: rerun } : {}) });
       const out = join(RUN, rerun ? 'final-gate-rerun.json' : 'final-gate.json');
-      const g = sh(['bun', join(TOOL_ROOT, 'src', 'cli.ts'), 'gate', '--task', id, '--no-cache', '--out', out, ...(rerun ? ['--only', [...new Set(rerun)].join(',')] : [])], { cwd: wt, env, timeoutMs: 3 * 3600_000 });
+      const gateArgs = ['bun', join(TOOL_ROOT, 'src', 'cli.ts'), 'gate', '--task', id, '--no-cache', '--out', out, ...(rerun ? ['--only', [...new Set(rerun)].join(',')] : [])];
+      // With a sandbox, the project's checks (code the agent wrote) run in the container too, never on the host.
+      const boxed = wrap(cfg, gateArgs, { cwd: wt, run: RUN, env, roFiles: [[join(state, 'e2e-full.json'), join(RUN, 'sandbox-state', 'e2e-full.json')]] });
+      const g = boxed ? sh(boxed.argv, { cwd: wt, env: boxed.env, timeoutMs: 3 * 3600_000 }) : sh(gateArgs, { cwd: wt, env, timeoutMs: 3 * 3600_000 });
+      boxed?.cleanup();
       let gate = readJson(out);
       if (rerun && gate) {
         const ran = new Map((gate.gates ?? []).filter((r: any) => r.reason !== 'not selected (--only)').map((r: any) => [r.name, r]));

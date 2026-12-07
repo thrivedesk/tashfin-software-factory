@@ -1,28 +1,41 @@
 # The container sandbox
 
-By default a task's agent session runs on your machine with your user's rights: it can read anything you can. With
-`sandbox:` in `tashfin.yaml`, the launcher runs the session in a container instead.
+By default a task's agent session runs on your machine with your user's rights: it can read anything you can, and
+the launcher's final check runs the project's tests (code the agent wrote) on your machine too. With `sandbox:` in
+`tashfin.yaml`, both run in a container instead.
 
 ## What the session sees
 
 | Inside the container | How |
 |---|---|
 | The task's worktree | read-write, at the same path as on the host |
-| The repository's git directory | read-write (commits write objects there), not the main checkout's working files |
+| The repository's git directory | read-only, except what a commit writes (`objects`, `refs`, `logs`, the worktree's own admin folder). Hooks and config stay read-only, so nothing a session does can make git on the host run its code. Not the main checkout's working files |
 | The run directory | read-write; the session's home (`sandbox-home/`) lives in it, so a resumed session finds its history |
 | The lane directory (build caches) and the machine lock directory | read-write |
 | Tashfin itself | read-only: the gate runs from it |
 | Your extra `mounts` | read-only unless `readonly: false` |
-| Environment | the lane's variables, `RUN`/`TASK`/`GATE`, your git name and email, and only the names in `pass_env` |
+| Environment | the lane's variables, `RUN`/`TASK`/`GATE`, your git name and email, and only the names in `pass_env`, passed in an env file the container cannot see (never on a command line) |
 
 Not inside: your home directory, other projects, the main checkout's untracked files (where `.env` files live), SSH
 keys, cloud credentials, and every other variable of your shell.
 
-## What it does not change
+## What the launcher does around it
 
-The launcher still runs outside the container. It re-runs every check on the commit that lands and does the landing
-itself ([ADR 3](adr/0003-launcher-is-the-trust-boundary.md)). The sandbox limits what a session can read and damage
-while it works; it is not what decides that code is good.
+- The final check on the commit that lands runs in the same image with the same mounts: the agent's code never runs
+  on your machine. The launcher reads its result and lands outside ([ADR 3](adr/0003-launcher-is-the-trust-boundary.md)).
+- The container runtime runs with your own environment; its config and credential helpers are never in a folder the
+  container can write.
+- Git on the host runs with hooks and fsmonitor off for a sandboxed task.
+- After each session the launcher compares the worktree's git admin files (`commondir`, `gitdir`,
+  `config.worktree`) with what they were before. A change is put back, and the run ends stuck with nothing landed.
+
+## Its limits
+
+- A session that means harm can still write a test that lies about its own result inside the container: the final
+  check is only as honest as the code it runs. The sandbox keeps that code off your machine and away from your
+  secrets; landing as pull requests (the default) keeps a person between the agent and `main`.
+- The network is open: a session can send what it can read (its worktree) to the internet.
+- `docker_socket: true` gives the session your container runtime, and with it your machine. See below.
 
 The network is open by default (`bridge`): the agent needs its API. `none` cuts it off from its own model and is only
 useful with a local one. `host` lets it reach services it starts on the lane's ports from the host.
@@ -40,7 +53,7 @@ useful with a local one. `host` lets it reach services it starts on the lane's p
 
 ## Projects with a compose stack
 
-The end-to-end checks the launcher runs are outside the container and start the stack as before. If the agent itself
-must start the stack while it works, set `docker_socket: true`. That mounts the container runtime's socket, and with
+The final check runs in the container, so checks that start a compose stack need the container runtime there. With
+`docker_socket: false` (the default) leave the stack's checks to CI, or set `docker_socket: true`. That mounts the container runtime's socket, and with
 it the agent can start any container on your machine, including one that mounts your home directory. Use it only with
 an image you trust, and know that the sandbox is then a convenience, not a boundary.

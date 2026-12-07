@@ -45,6 +45,9 @@ describe('tashfin start → status → completed', () => {
     expect(api.completed).toBe(true);
     expect(api.health.level).toBe('ok');
     expect(cli('start', '--port', String(PORT)).out).toContain('dashboard: already running');
+    const w = sh(['bun', CLI, 'wait', '--timeout', '1'], { cwd: root, env: { ...env, TASHFIN_WAIT_MS: '100' }, timeoutMs: 60_000 });
+    expect(w.code).toBe(0);
+    expect(w.out).toContain('Completed · all 2 tasks landed');
   }, 180_000);
 
   test('a bad plan is reported, not a false start', () => {

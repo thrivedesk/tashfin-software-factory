@@ -40,7 +40,9 @@ describe('launcher', () => {
       const fin = await runTask(fromObject(Bun.YAML.parse(yaml), root), state, 'T-1');
       expect(fin.outcome).toBe('landed');
       const run = String(fin.run);
-      const rec = JSON.parse(require('node:fs').readFileSync(join(run, 'runtime.json'), 'utf8'));
+      const read = (f: string) => JSON.parse(require('node:fs').readFileSync(join(run, f), 'utf8'));
+      const rec = read('runtime-session.json');
+      const gate = read('runtime-gate.json');
       const wt = rec.workdir as string;
       const real = (p: string) => {
         try {
@@ -49,18 +51,31 @@ describe('launcher', () => {
           return p;
         }
       };
-      expect(rec.image).toBe('agent:test');
-      expect(rec.network).toBe('bridge');
-      const sources = rec.volumes.map((v: string) => v.split(':')[0]);
-      expect(sources).toContain(wt);
-      expect(sources).toContain(run);
-      expect(sources.map(real)).toContain(real(join(root, '.git')));
-      expect(sources).not.toContain(root);
+      const git = real(join(root, '.git'));
+      const vols = (r: any) => (r.volumes as string[]).map((v) => {
+        const [src, dst, mode] = v.split(':');
+        return { src: real(src), dst, ro: mode === 'ro' };
+      });
       const tool = join(import.meta.dir, '..');
-      expect(rec.volumes).toContain(`${tool}:${tool}:ro`);
+      for (const r of [rec, gate]) {
+        expect(r.image).toBe('agent:test');
+        expect(r.network).toBe('bridge');
+        const v = vols(r);
+        expect(v.find((x) => x.src === git)?.ro).toBe(true);
+        expect(v.find((x) => x.src === join(git, 'objects'))?.ro).toBe(false);
+        expect(v.find((x) => x.src === join(git, 'refs'))?.ro).toBe(false);
+        expect(v.some((x) => x.src === real(root))).toBe(false);
+        expect(v.find((x) => x.src === real(tool))?.ro).toBe(true);
+        expect(v.find((x) => x.src === real(run))?.ro).toBe(false);
+        // The env file sits outside every mount and is gone once the call ends.
+        expect(v.some((x) => r.envFile.startsWith(x.src + '/'))).toBe(false);
+        expect(require('node:fs').existsSync(r.envFile)).toBe(false);
+        expect(r.env).toContain('RUN');
+        expect(r.env).not.toContain('HOST_ONLY_SECRET');
+      }
       expect(rec.env).toContain('FAKE_TOKEN');
-      expect(rec.env).toContain('RUN');
-      expect(rec.env).not.toContain('HOST_ONLY_SECRET');
+      expect(gate.command).toContain('gate');
+      expect(vols(rec).some((x) => x.src === real(wt))).toBe(true);
       expect(must(['git', 'show', 'main:src/T-1.txt'], { cwd: root })).toBe('T-1');
     } finally {
       delete process.env.FAKE_TOKEN;
@@ -75,6 +90,24 @@ describe('launcher', () => {
     expect(String(fin.landed)).toMatch(/^main @ [0-9a-f]{7} \(local, no remote\)$/);
     expect(must(['git', 'log', '-1', '--format=%s', 'main'], { cwd: p.root })).toBe('T-1: First thing');
     expect(must(['git', 'show', 'main:src/T-1.txt'], { cwd: p.root })).toBe('T-1');
+  }, 60_000);
+
+  test('sandbox: a session that rewrites git admin files ends stuck, the files put back, nothing landed', async () => {
+    const yaml = `version: 1\nproject: { name: demo }\nland: { mode: main, trailer: "" }\nlanes: { ports: { base: 47180, block: 3 } }\nchecks: [{ name: ok, run: "true" }]\nsandbox: { image: "agent:test", runtime: "bun ${RUNTIME}", pass_env: [FAKE_AGENT] }\n`;
+    const root = tempRepo({ 'README.md': '# x\n', 'tashfin.yaml': yaml, 'plan/tasks.yaml': PLAN, 'AGENTS.md': 'rules\n' });
+    process.env.TASHFIN_HOME = tempDir();
+    process.env.FAKE_AGENT = 'tamper';
+    try {
+      const fin = await runTask(fromObject(Bun.YAML.parse(yaml), root), process.env.TASHFIN_HOME, 'T-1');
+      expect(fin.outcome).toBe('stuck');
+      expect(String(fin.reason)).toMatch(/git admin files/);
+      expect(must(['git', 'log', '-1', '--format=%s', 'main'], { cwd: root })).toBe('init');
+      const admin = join(root, '.git', 'worktrees');
+      const dirs = require('node:fs').readdirSync(admin);
+      for (const d of dirs) expect(require('node:fs').readFileSync(join(admin, d, 'commondir'), 'utf8')).not.toContain('elsewhere');
+    } finally {
+      delete process.env.FAKE_AGENT;
+    }
   }, 60_000);
 
   test('pr mode without a remote is refused before building', async () => {

@@ -113,3 +113,26 @@ export function statusText(s: Status): string {
 
 /** Exit codes for `tashfin status`: 0 completed, 10 running, 11 finished with tasks needing you, 12 stopped. */
 export const STATUS_CODE: Record<Status['state'], number> = { completed: 0, running: 10, finished: 11, stopped: 12 };
+
+/**
+ * Blocks until the build is no longer running (or `timeoutMin` passes), printing a line whenever the headline or the
+ * landed count changes; returns the final status. Meant for an agent to run in the background and be woken by.
+ */
+export async function waitFor(cfg: Config, state: string, o: { everyMs?: number; timeoutMin?: number; print?: (l: string) => void } = {}): Promise<Status> {
+  const every = o.everyMs ?? Number(process.env.TASHFIN_WAIT_MS ?? 30_000);
+  const until = o.timeoutMin ? Date.now() + o.timeoutMin * 60_000 : Infinity;
+  const print = o.print ?? ((l: string) => console.log(l));
+  let last = '';
+  let missed = 0;
+  for (;;) {
+    const s = status(cfg, state);
+    const line = `${new Date().toISOString().slice(11, 16)} ${s.headline} · ${s.done}/${s.total} landed${s.running.length ? ` · building ${s.running.map((r) => r.id).join(', ')}` : ''}`;
+    if (line.slice(6) !== last) print(line);
+    last = line.slice(6);
+    // A queue that just started may not have written its pid yet: "stopped" must hold for two looks in a row.
+    if (s.state !== 'running') missed++;
+    else missed = 0;
+    if (s.state === 'completed' || s.state === 'finished' || missed >= 2 || Date.now() >= until) return s;
+    await sleep(every);
+  }
+}

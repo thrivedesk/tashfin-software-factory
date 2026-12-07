@@ -15,6 +15,7 @@
  *   tashfin dashboard [--port 7777]
  *   tashfin start [--port 7777] [--lanes n] [--land pr|main] [--only A,B] [--thorough] [--no-dashboard]
  *   tashfin status [--json]          exit 0 completed, 10 running, 11 finished with tasks needing you, 12 stopped
+ *   tashfin wait [--timeout <min>]   blocks until the build stops running; same exit codes as status
  *   tashfin stop [--all]             --all also stops the dashboard
  */
 import { mkdirSync } from 'node:fs';
@@ -245,6 +246,14 @@ async function main(): Promise<number> {
       const { status, statusText, STATUS_CODE } = await import('./start/start.ts');
       const s = status(cfg, state, num('--port'));
       console.log(flag('--json') ? JSON.stringify(s, null, 2) : statusText(s));
+      return STATUS_CODE[s.state];
+    }
+
+    case 'wait': {
+      const { cfg, state } = project();
+      const { waitFor, statusText, STATUS_CODE } = await import('./start/start.ts');
+      const s = await waitFor(cfg, state, { timeoutMin: num('--timeout') });
+      console.log(statusText(s));
       return STATUS_CODE[s.state];
     }
 

@@ -5,6 +5,7 @@
  *   ready     commit a file for the task, write a ready verdict for HEAD and a ready result
  *   stuck     write a stuck result
  *   plan      write plan.md and an awaiting-plan result
+ *   tamper    build as ready, then point the worktree's commondir elsewhere (what the sandbox must catch)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,5 +32,6 @@ if (mode === 'plan') {
   writeFileSync(join(RUN!, 'review', 'verdict.json'), JSON.stringify({ ready: true, action: 'none', head, round: 1, open: [] }));
   writeFileSync(join(RUN!, 'review', 'report.md'), '**Verdict: ready**\n');
   writeFileSync(join(RUN!, 'result.json'), JSON.stringify({ task, status: 'ready', head }));
+  if (mode === 'tamper') writeFileSync(join(git('rev-parse', '--absolute-git-dir'), 'commondir'), '/tmp/elsewhere\n');
 }
 console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'done', num_turns: 1 }));

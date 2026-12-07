@@ -52,7 +52,9 @@ export function guard(o: { cwd: string; base: string; sha?: string; cfg: Pick<Co
   const fails: string[] = [];
   const warns: string[] = [];
   // Repository attributes must not change what the guard sees: no textconv, no external diff, binary as text.
-  const git = (args: string[]) => sh(['git', '-c', 'core.quotePath=false', '-c', 'core.attributesFile=/dev/null', ...args], { cwd: o.cwd, timeoutMs: 120_000 });
+  // File names are literal pathspecs: a name such as ":(glob)**" must not widen or empty the diff it asks for.
+  const git = (args: string[]) =>
+    sh(['git', '-c', 'core.quotePath=false', '-c', 'core.attributesFile=/dev/null', ...args], { cwd: o.cwd, timeoutMs: 120_000, env: { GIT_LITERAL_PATHSPECS: '1' } });
   const DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--no-renames'];
   const rules = g.forbid_added.map((r: ForbidRule) => ({ ...r, re: new RegExp(r.pattern), near: r.unless_near ? new RegExp(r.unless_near) : undefined }));
   const testOpen = g.test_region ? new RegExp(g.test_region) : undefined;

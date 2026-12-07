@@ -22,3 +22,11 @@ test('rule packs: forbid, forbid_file, require', () => {
   expect(r.fails[1]).toMatch(/^src\/x\.css: one stylesheet/);
   expect(r.fails[2]).toMatch(/^src\/server\.ts: health/);
 });
+
+test('rule packs see unusual file names', () => {
+  const root = tempRepo({
+    'tashfin/rules/a.yaml': 'rules:\n  - { name: no todo, files: ["**/*.ts"], forbid: "TODO", message: no todos }\n',
+    'src/ünïcode "q".ts': '// TODO\n',
+  });
+  expect(runRules(root).fails[0]).toMatch(/^src\/ünïcode "q"\.ts:1: no todo/);
+});

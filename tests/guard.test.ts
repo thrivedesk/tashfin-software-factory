@@ -87,3 +87,9 @@ describe('guard: ways around it', () => {
     expect(guard({ cwd: root, base: 'main', sha, cfg }).fails).toEqual(['Edits protected path ci files/büild.yml']);
   });
 });
+
+test('a file name with pathspec magic is diffed literally', () => {
+  const node = fromObject({ version: 1, project: { name: 'x' }, preset: 'node' }, '/x');
+  const { root, sha } = branch({ ':(glob)x.test.ts': "test.only('x', () => {});\n" });
+  expect(guard({ cwd: root, base: 'main', sha, cfg: node }).fails.some((f) => f.startsWith(':(glob)x.test.ts:1'))).toBe(true);
+});

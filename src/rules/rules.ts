@@ -45,7 +45,10 @@ export function loadRules(root: string): { file: string; rules: Rule[] }[] {
 
 /** Every tracked or new (not ignored) file, repo-relative. */
 const treeFiles = (root: string) =>
-  sh(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], { cwd: root, timeoutMs: 60_000 }).out.split('\n').filter((f) => f && existsSync(join(root, f)));
+  sh(['git', '-c', 'core.quotePath=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, timeoutMs: 60_000 })
+    .out.split('\0')
+    // A tracked file deleted in the working tree is not there to check.
+    .filter((f) => f && existsSync(join(root, f)));
 
 export function runRules(root: string): { fails: string[]; checked: number } {
   const packs = loadRules(root);

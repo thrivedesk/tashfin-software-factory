@@ -5,6 +5,7 @@
  */
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { wrap } from './sandbox.ts';
 import type { Config } from '../config/types.ts';
 import { TOOL_ROOT } from '../core/paths.ts';
 import { sleep } from '../core/sh.ts';
@@ -98,7 +99,10 @@ async function call(s: Session, prompt: string, resume: boolean): Promise<{ text
   ];
   // The agent runs the full gate in the background and ends its turn to wait; a gate may wait for another lane's
   // end-to-end lock, so background jobs may run for 5 hours.
-  const proc = Bun.spawn(args, { cwd: s.cwd, env: { ...process.env, ...s.env, CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: String(5 * 3600_000) } as Record<string, string>, stdout: 'pipe', stderr: 'pipe' });
+  const sessionEnv = { ...s.env, CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: String(5 * 3600_000) };
+  const boxed = wrap(s.cfg, args, { cwd: s.cwd, run: s.run, env: sessionEnv });
+  if (boxed && !resume) s.log('sandbox', { image: s.cfg.sandbox!.image, network: s.cfg.sandbox!.network, docker_socket: s.cfg.sandbox!.docker_socket });
+  const proc = Bun.spawn(boxed?.argv ?? args, { cwd: s.cwd, env: boxed?.env ?? ({ ...process.env, ...sessionEnv } as Record<string, string>), stdout: 'pipe', stderr: 'pipe' });
   let text = '';
   let isError = false;
   let buf = '';

@@ -6,6 +6,7 @@ import { approve, runTask } from '../src/run/run.ts';
 import { commit, tempDir, tempRepo } from './helpers.ts';
 
 const FAKE = join(import.meta.dir, 'fixtures', 'fake-agent.ts');
+const RUNTIME = join(import.meta.dir, 'fixtures', 'fake-runtime.ts');
 beforeAll(() => {
   process.env.TASHFIN_AGENT_CMD = `bun ${FAKE}`;
   process.env.TASHFIN_MACHINE_DIR = tempDir();
@@ -28,6 +29,45 @@ function project(land: string, checks = '[{ name: ok, run: "true" }]') {
 }
 
 describe('launcher', () => {
+  test('sandbox: the session sees its worktree, run and git objects, and only the env it is given', async () => {
+    const yaml = `version: 1\nproject: { name: demo }\nland: { mode: main, trailer: "" }\nlanes: { ports: { base: 47150, block: 3 } }\nchecks: [{ name: ok, run: "true" }]\nsandbox: { image: "agent:test", runtime: "bun ${RUNTIME}", pass_env: [FAKE_TOKEN] }\n`;
+    const root = tempRepo({ 'README.md': '# x\n', 'tashfin.yaml': yaml, 'plan/tasks.yaml': PLAN, 'AGENTS.md': 'rules\n', '.env': 'SECRET=1\n' });
+    const state = tempDir();
+    process.env.TASHFIN_HOME = state;
+    process.env.FAKE_TOKEN = 'tok';
+    process.env.HOST_ONLY_SECRET = 'nope';
+    try {
+      const fin = await runTask(fromObject(Bun.YAML.parse(yaml), root), state, 'T-1');
+      expect(fin.outcome).toBe('landed');
+      const run = String(fin.run);
+      const rec = JSON.parse(require('node:fs').readFileSync(join(run, 'runtime.json'), 'utf8'));
+      const wt = rec.workdir as string;
+      const real = (p: string) => {
+        try {
+          return require('node:fs').realpathSync(p);
+        } catch {
+          return p;
+        }
+      };
+      expect(rec.image).toBe('agent:test');
+      expect(rec.network).toBe('bridge');
+      const sources = rec.volumes.map((v: string) => v.split(':')[0]);
+      expect(sources).toContain(wt);
+      expect(sources).toContain(run);
+      expect(sources.map(real)).toContain(real(join(root, '.git')));
+      expect(sources).not.toContain(root);
+      const tool = join(import.meta.dir, '..');
+      expect(rec.volumes).toContain(`${tool}:${tool}:ro`);
+      expect(rec.env).toContain('FAKE_TOKEN');
+      expect(rec.env).toContain('RUN');
+      expect(rec.env).not.toContain('HOST_ONLY_SECRET');
+      expect(must(['git', 'show', 'main:src/T-1.txt'], { cwd: root })).toBe('T-1');
+    } finally {
+      delete process.env.FAKE_TOKEN;
+      delete process.env.HOST_ONLY_SECRET;
+    }
+  }, 60_000);
+
   test('a ready task lands on local main as one squashed commit', async () => {
     const p = project('main');
     const fin = await runTask(p.cfg, p.state, 'T-1');

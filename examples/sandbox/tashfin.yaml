@@ -1,0 +1,9 @@
+# The sandbox part of a tashfin.yaml (docs/sandbox.md). Build the image first:
+#   docker build -t my-project-agent -f examples/sandbox/Dockerfile .
+sandbox:
+  image: my-project-agent
+  network: bridge            # host: the agent reaches services it starts on the lane's ports
+  pass_env: [CLAUDE_CODE_OAUTH_TOKEN]   # from `claude setup-token`; or ANTHROPIC_API_KEY
+  mounts:
+    - { source: ~/.cache/my-downloads, target: /cache, readonly: true }
+  docker_socket: false       # true lets the agent start the compose stack: it then controls the host's containers

@@ -29,7 +29,7 @@ secrets you would not give to one.
 | Land as pull request by default | A person (or your CI) sees every change before `main` | default when the project has a remote (`tashfin init`); the queue refuses `none` |
 | Protected paths on by default | CI config, the factory's config, acceptance tests | on; the guard rejects a task that touches them |
 | Secrets files never read | `.env*`, key files and the like are denied to the agent session's read and write tools, and the guard rejects adding one; best effort against a shell command that reads them | on |
-| Container sandbox | Optional: run each lane's agent in a container with only its worktree mounted | planned (M2) |
+| Container sandbox | Optional: run each task's agent session in a container that sees its worktree, run directory and git objects, and only the environment it is given ([the sandbox](sandbox.md)) | `sandbox:` in `tashfin.yaml` |
 
 ## What it does not do
 

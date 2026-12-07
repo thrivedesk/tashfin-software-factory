@@ -41,6 +41,15 @@ export type Config = {
   };
   services: { compose?: string };
   agent: { command: string; fast_model: string };
+  sandbox?: {
+    image: string;
+    runtime: string;
+    network: 'bridge' | 'host' | 'none';
+    pass_env: string[];
+    mounts: { source: string; target?: string; readonly?: boolean }[];
+    docker_socket: boolean;
+    extra_args: string[];
+  };
   checks: Check[];
   e2e?: {
     run: string;

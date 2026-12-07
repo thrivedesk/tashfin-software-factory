@@ -380,6 +380,82 @@
           "description": "A regex that opens a test region inside a source file (to its closing brace)."
         }
       }
+    },
+    "sandbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image"
+      ],
+      "description": "Optional: run each task's agent session in a container that sees only the task's worktree, its run directory and the repository's git objects. See docs/sandbox.md.",
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "description": "An image with the agent CLI, bun, git and the project's toolchain."
+        },
+        "runtime": {
+          "type": "string",
+          "default": "docker",
+          "description": "The container CLI: docker or podman (or a path)."
+        },
+        "network": {
+          "enum": [
+            "bridge",
+            "host",
+            "none"
+          ],
+          "default": "bridge",
+          "description": "host: the agent can reach services it starts on the lane's ports from the host. none cuts the agent off from its own API."
+        },
+        "pass_env": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z_][A-Z0-9_]*$"
+          },
+          "default": [
+            "ANTHROPIC_API_KEY",
+            "CLAUDE_CODE_OAUTH_TOKEN"
+          ],
+          "description": "Names of host variables passed in (credentials for the agent). Nothing else of the host's environment is."
+        },
+        "mounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "readonly": {
+                "type": "boolean",
+                "default": true
+              }
+            }
+          },
+          "description": "Extra mounts, such as a shared download cache. Read-only unless readonly: false."
+        },
+        "docker_socket": {
+          "type": "boolean",
+          "default": false,
+          "description": "Mount the container runtime's socket so the agent can start the compose stack. This gives the agent control of the host's containers: only with trusted images."
+        },
+        "extra_args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "More options for the runtime's run command, such as --cpus 4."
+        }
+      }
     }
   },
   "$defs": {

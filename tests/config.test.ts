@@ -10,7 +10,7 @@ import { tempRepo } from './helpers.ts';
 const schema = JSON.parse(readFileSync(join(TOOL_ROOT, 'schemas/tashfin.schema.json'), 'utf8'));
 const examples = readdirSync(join(TOOL_ROOT, 'examples'))
   .map((d) => join(TOOL_ROOT, 'examples', d))
-  .filter((d) => existsSync(join(d, 'tashfin.yaml')));
+  .filter((d) => existsSync(join(d, 'tashfin.yaml')) && existsSync(join(d, 'plan'))); // sandbox/ is a fragment, tested in examples.test.ts
 
 describe('config', () => {
   test('the minimal example loads with every default filled', () => {

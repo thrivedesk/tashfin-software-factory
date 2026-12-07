@@ -242,8 +242,8 @@ tests/                 tests of the factory itself
 
 Tashfin runs coding agents **with wide permissions on your machine** and can land code on your main branch. Read
 [the safety model](docs/safety-model.md) before you point it at anything you care about. The defaults: land as a
-pull request when the project has a remote, protected paths on, secrets files never read; an optional container
-sandbox is planned (M2).
+pull request when the project has a remote, protected paths on, secrets files never read, and an optional
+[container sandbox](docs/sandbox.md) for each agent session.
 
 ## Roadmap
 

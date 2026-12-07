@@ -85,6 +85,9 @@ export function fromObject(raw: any, root: string): Config {
     },
     services: pick('services'),
     agent: pick('agent'),
+    sandbox: raw.sandbox
+      ? { runtime: 'docker', network: 'bridge', pass_env: ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'], mounts: [], docker_socket: false, extra_args: [], ...raw.sandbox }
+      : undefined,
     checks: [...(raw.checks ?? preset.checks), ...(raw.checks_extra ?? [])].map(check),
     e2e: raw.e2e
       ? { spec_suffix: '.spec.ts', full_every: 5, full_on_milestone_close: true, exclusive: true, timeout_s: 5400, ...raw.e2e }

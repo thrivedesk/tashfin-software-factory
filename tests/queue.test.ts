@@ -5,7 +5,7 @@ import { fromObject } from '../src/config/load.ts';
 import { must } from '../src/core/sh.ts';
 import { readLedger } from '../src/core/ledger.ts';
 import { checkPlan } from '../src/plan/plan.ts';
-import { laneBudget, MAX_ATTEMPTS, queue, startable } from '../src/queue/queue.ts';
+import { control, laneBudget, MAX_ATTEMPTS, queue, readPause, startable } from '../src/queue/queue.ts';
 import { COOLDOWN_MS, decide, GRACE_MS, launchCommand, STALE_MS } from '../src/queue/watchdog.ts';
 import { tempDir, tempRepo } from './helpers.ts';
 
@@ -84,6 +84,21 @@ describe('queue', () => {
     expect(ledger['T-2'].status).toBe('landed');
     expect(existsSync(join(state, 'queue.pid'))).toBe(false);
     expect(readFileSync(join(state, 'progress.md'), 'utf8')).toContain('**2 of 2 tasks done.**');
+  }, 120_000);
+
+  test('pause lets only the listed tasks start; --max-tasks ends the queue', async () => {
+    const yaml = 'version: 1\nproject: { name: q }\nland: { mode: main, trailer: "" }\nlanes: { max: 1, ports: { base: 47400, block: 3 }, disk: { min_free_gb: 0, lane_max_gb: 0 } }\nchecks: [{ name: ok, run: "true" }]\n';
+    const plan = 'version: 1\ntasks:\n  - { id: T-1, title: One, deps: [], problem: p, outcome: o, acceptance: [a] }\n  - { id: T-2, title: Two, deps: [], problem: p, outcome: o, acceptance: [a] }\n';
+    const root = tempRepo({ 'README.md': '# x\n', 'tashfin.yaml': yaml, 'plan/tasks.yaml': plan, 'AGENTS.md': 'rules\n' });
+    const state = tempDir();
+    process.env.TASHFIN_HOME = state;
+    expect(control(state, 'pause', ['T-2'])).toContain('no queue is running: start one with `tashfin queue`');
+    expect(readPause(state)).toEqual(new Set(['T-2']));
+    expect(await queue(fromObject(Bun.YAML.parse(yaml), root), state, { maxTasks: 1 })).toBe(0);
+    expect(Object.keys(readLedger(state))).toEqual(['T-2']);
+    control(state, 'resume');
+    expect(readPause(state)).toBeUndefined();
+    expect(control(state, 'stop')[0]).toBe('no queue was running');
   }, 120_000);
 
   test('refuses land none, and pr without a remote', async () => {

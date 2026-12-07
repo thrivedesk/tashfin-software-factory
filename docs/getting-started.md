@@ -95,7 +95,7 @@ step, checks, review findings and decisions, and per-task time reports.
 
 ```bash
 tashfin queue --pause            # running lanes finish; nothing new starts
-tashfin queue --only API-04,API-05   # let only these start
+tashfin queue --pause --only API-04,API-05   # while paused, let only these start
 tashfin queue --resume
 tashfin queue --stop             # stop now; stopped tasks restart from their branch
 ```

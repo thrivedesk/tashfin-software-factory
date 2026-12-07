@@ -10,7 +10,7 @@
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Config } from '../config/types.ts';
-import { mtimeMs, readJson, readJsonl as lines } from '../core/fsx.ts';
+import { mtimeMs, num, readJson, readJsonl as lines } from '../core/fsx.ts';
 import { baseRef, hasRemote } from '../core/git.ts';
 import { readLedger } from '../core/ledger.ts';
 import { machineDir } from '../core/paths.ts';
@@ -23,6 +23,7 @@ import { analyze } from './insights.ts';
 
 const mtime = (p: string) => (existsSync(p) ? statSync(p).mtime.toISOString() : undefined);
 const ID = /^[A-Z][A-Z0-9]*-[0-9]+$/;
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 /** The last `bytes` of a file, whole lines only (session.jsonl grows to tens of MB). */
 function tail(p: string, bytes = 256 * 1024): any[] {
@@ -253,14 +254,15 @@ export function createDashboard(cfg: Config, state: string) {
           at: mtime(join(R, f)),
           green: !!g.green,
           full: !!g.full,
-          seconds: g.seconds,
-          failed: (g.failed ?? []).map((x: string) => x.split('\n')[0].slice(0, 160)),
-          checks: (g.gates ?? []).map((x: any) => ({ name: x.name, status: x.status ?? (x.code === 0 ? 'pass' : 'fail'), seconds: x.seconds ?? 0, reason: x.reason ?? '' })),
+          seconds: num(g.seconds, undefined),
+          failed: (Array.isArray(g.failed) ? g.failed : []).map((x: unknown) => String(x).split('\n')[0].slice(0, 160)),
+          checks: (Array.isArray(g.gates) ? g.gates : []).map((x: any) => ({ name: String(x?.name ?? ''), status: String(x?.status ?? (x?.code === 0 ? 'pass' : 'fail')), seconds: num(x?.seconds), reason: String(x?.reason ?? '') })),
         };
       });
     const reviewDir = join(R, 'review');
     const rounds = existsSync(reviewDir) ? readdirSync(reviewDir).filter((d) => /^round-\d+$/.test(d)).length : 0;
-    const verdict = readJson(join(reviewDir, 'verdict.json'));
+    const v = readJson(join(reviewDir, 'verdict.json'));
+    const verdict = v && { ready: v.ready === true, counts: { critical: num(v.counts?.critical), important: num(v.counts?.important), suggestion: num(v.counts?.suggestion) } };
     const findings = existsSync(join(reviewDir, 'report.md'))
       ? readFileSync(join(reviewDir, 'report.md'), 'utf8')
           .split('\n')
@@ -361,6 +363,8 @@ export function createDashboard(cfg: Config, state: string) {
       checks.push({ level: swapGb > 16 ? 'wait' : 'ok', label: 'Memory', detail: `${swapGb.toFixed(1)} GB swap in use${swapGb > 16 ? ': tests may time out' : ''}` });
     }
     const allow = existsSync(join(state, 'allow')) ? readFileSync(join(state, 'allow'), 'utf8').split(/\s+/).filter(Boolean) : undefined;
+    const paused = existsSync(join(state, 'queue.pause')) ? readFileSync(join(state, 'queue.pause'), 'utf8').split(/\s+/).filter(Boolean) : undefined;
+    if (paused) checks.push({ level: 'wait', label: 'Paused', detail: paused.length ? `only ${paused.join(', ')} may start (tashfin queue --resume)` : 'nothing new starts (tashfin queue --resume)' });
     if (allow) checks.push({ level: 'ok', label: 'Allow-list', detail: allow.length ? `only ${allow.join(', ')} may start (tashfin plan milestone clear lifts it)` : 'nothing may start' });
     const lastStart = qlog.map((e: any) => e.event).lastIndexOf('task.start');
     const waits = qlog.slice(lastStart + 1).filter((e: any) => ['wait.disk', 'task.crashed', 'lanes.adaptive'].includes(e.event));
@@ -408,7 +412,9 @@ export function createDashboard(cfg: Config, state: string) {
           ? `Working${warnings ? ` · ${warnings} warning${warnings > 1 ? 's' : ''}` : ''}`
           : runningIds.length
             ? Object.values(tasks)[0].label
-            : (checks.find((c) => c.label === 'New starts')?.detail ?? 'Between tasks');
+            : paused
+              ? 'Paused'
+              : (checks.find((c) => c.label === 'New starts')?.detail ?? 'Between tasks');
     return { level, headline, checks, tasks, alive: !!queue };
   }
 
@@ -438,7 +444,7 @@ export function createDashboard(cfg: Config, state: string) {
       const m = plan.milestones.find((x) => x.id === id);
       return m ? `${m.id} · ${m.title}` : (id ?? 'No milestone');
     };
-    const tasks = plan.tasks.map((t) => ({ id: t.id, title: t.title, ms: msName(t.milestone), status: status(t.id), minutes: ledger[t.id]?.minutes, landed: ledger[t.id]?.landed, reason: ledger[t.id]?.reason?.slice(0, 300) }));
+    const tasks = plan.tasks.map((t) => ({ id: t.id, title: t.title, ms: msName(t.milestone), status: status(t.id), minutes: num(ledger[t.id]?.minutes, undefined), landed: ledger[t.id]?.landed, reason: ledger[t.id]?.reason?.slice(0, 300) }));
     const runningAll = tasks.filter((t) => t.status === 'running');
     const qlog = lines(join(state, 'queue.log'));
     const h = health(
@@ -447,8 +453,8 @@ export function createDashboard(cfg: Config, state: string) {
       processes(),
     );
     const landedMinutes = Object.values(ledger)
-      .filter((e) => e.status === 'landed' && e.minutes)
-      .map((e) => e.minutes!);
+      .map((e) => (e.status === 'landed' ? num(e.minutes) : 0))
+      .filter((m) => m > 0);
     return {
       now: new Date().toISOString(),
       project: cfg.project.name,
@@ -467,7 +473,8 @@ export function createDashboard(cfg: Config, state: string) {
       recent: qlog
         .filter((e: any) => ['task.end', 'task.start', 'task.crashed', 'task.adopted', 'queue.end', 'queue.stop', 'wait.disk', 'lanes.adaptive', 'queue.watchdog.restart'].includes(e.event))
         .slice(-12)
-        .reverse(),
+        .reverse()
+        .map((e: any) => ({ ...e, minutes: num(e.minutes), lanes: num(e.lanes), lane: num(e.lane), max: num(e.max), freeGb: num(e.freeGb), needGb: num(e.needGb) })),
       tasks,
     };
   }
@@ -539,6 +546,9 @@ export function createDashboard(cfg: Config, state: string) {
 
   function fetch(req: Request): Response {
     const url = new URL(req.url);
+    // Only this machine's names: a page on another site that rebinds its DNS name to 127.0.0.1 is refused.
+    const host = (req.headers.get('host') ?? url.host).replace(/:\d+$/, '').toLowerCase();
+    if (!LOCAL_HOSTS.has(host)) return new Response('Forbidden', { status: 403 });
     const html = (body: string) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     if (url.pathname === '/doc') {
       const R = latestRun(url.searchParams.get('task') ?? '');

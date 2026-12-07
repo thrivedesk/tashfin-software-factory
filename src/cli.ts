@@ -11,6 +11,7 @@
  *   tashfin approve <ID> [--revise "…"]
  *   tashfin runs [<ID>]
  *   tashfin queue [--dry] [--lanes n] [--max-tasks n] [--only A,B] [--land pr|main] [--thorough]
+ *   tashfin queue --pause [--only A,B] | --resume | --stop
  *   tashfin dashboard [--port 7777]
  */
 import { mkdirSync } from 'node:fs';
@@ -204,7 +205,12 @@ async function main(): Promise<number> {
 
     case 'queue': {
       const { cfg, state } = project();
-      const { queue } = await import('./queue/queue.ts');
+      const { control, queue } = await import('./queue/queue.ts');
+      const ctl = (['pause', 'resume', 'stop'] as const).find((c) => flag(`--${c}`));
+      if (ctl) {
+        for (const line of control(state, ctl, list('--only'))) console.log(line);
+        return 0;
+      }
       return queue(cfg, state, {
         dry: flag('--dry'),
         lanes: num('--lanes'),

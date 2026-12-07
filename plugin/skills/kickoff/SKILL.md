@@ -61,9 +61,13 @@ criteria.
 
 ### 5. Plan and config
 
+Run `tashfin init` first (it writes a starting `tashfin.yaml` for the detected stack, `plan/tasks.yaml`,
+`plan/decisions.md`, `AGENTS.md` and `tashfin/prompts/tashfin.md` where they are missing, and never overwrites). Then
 `cto` writes `plan/tasks.yaml` (milestones as vertical slices, each closed by a journey task; a prototype milestone
-first for products with a UI; the scaffold task first), `plan/decisions.md` and `tashfin.yaml` + `tashfin/`. Run
-`tashfin plan check` and fix every problem it reports.
+first for products with a UI; the scaffold task first), `plan/decisions.md`, `tashfin.yaml` (checks, protected paths,
+lanes, land mode) and `tashfin/prompts/tashfin.md` (the stack and conventions the builder must follow; extra review
+lenses as `tashfin/prompts/lenses/<name>.md`). Run `tashfin plan check` and `tashfin gate --list`, and fix every problem
+they report.
 
 In **adopt** mode, before showing the plan: `tashfin gate` on `main` must be green. If it is red, the first tasks of the
 plan make it green; say so.
@@ -81,7 +85,8 @@ tashfin queue            # start (lanes from tashfin.yaml)
 tashfin dashboard        # http://localhost:7777
 ```
 
-Tell the owner: the dashboard link, how to pause (`tashfin queue --pause`), what "blocked" and "stuck" mean, and that
+Tell the owner: the dashboard link, how to pause (`tashfin queue --pause`, `--resume`, `--stop`), how to build one
+milestone at a time (`tashfin plan milestone next`), what "blocked" and "stuck" mean, and that
 questions during the build go to the product owner and CTO agents first and to them only for reserved decisions.
 
 ## Rules

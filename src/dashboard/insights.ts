@@ -5,7 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { mtimeMs as mtime, readJson, readJsonl as jsonl } from '../core/fsx.ts';
+import { mtimeMs as mtime, num, readJson, readJsonl as jsonl } from '../core/fsx.ts';
 
 const ms = (t?: string) => (t ? Date.parse(t) : NaN);
 
@@ -133,12 +133,33 @@ export function analyze(R: string) {
   const gateFiles = readdirSync(R).filter((f) => /^gate-\d+\.json$/.test(f)).sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)));
   const gateRun = (f: string, label: string) => {
     const g = readJson(join(R, f)) ?? {};
-    const secs = (g.gates ?? []).reduce((a: number, x: any) => a + (x.seconds ?? 0), 0);
+    // Gate files sit in a directory the agent can write: every value is coerced before it reaches a page.
+    const checks = (Array.isArray(g.gates) ? g.gates : []).map((x: any) => ({
+      name: String(x?.name ?? ''),
+      ok: x?.code === 0,
+      status: String(x?.status ?? (x?.code === 0 ? 'pass' : 'fail')),
+      seconds: num(x?.seconds),
+      waited: num(x?.waited),
+      reason: String(x?.reason ?? ''),
+    }));
+    const secs = checks.reduce((a: number, x: { seconds: number }) => a + x.seconds, 0);
     const to = ms(g.at) || mtime(join(R, f));
-    const slow = [...(g.gates ?? [])].sort((a: any, b: any) => b.seconds - a.seconds)[0];
+    const slow = [...checks].sort((a, b) => b.seconds - a.seconds)[0];
     // Gates of one stage run in parallel, so a run's wall time is its own `seconds` (older files: the sum).
-    const wall = g.seconds ?? secs;
-    return { label, file: f, green: !! g.green, full: !! g.full, sha: g.sha, from: to - wall * 1000, to, seconds: wall, checks: (g.gates ?? []).map((x: any) => ({ name: x.name, ok: x.code === 0, status: x.status ?? (x.code === 0 ? 'pass' : 'fail'), seconds: x.seconds ?? 0, waited: x.waited ?? 0, reason: x.reason ?? '' })), slowest: slow ? `${slow.name} ${Math.round(slow.seconds / 60 * 10) / 10} min` : '', failed: (g.failed ?? []).map((x: string) => x.split('\n')[0].slice(0, 200)) };
+    const wall = num(g.seconds, secs);
+    return {
+      label,
+      file: f,
+      green: g.green === true,
+      full: g.full === true,
+      sha: typeof g.sha === 'string' ? g.sha : undefined,
+      from: to - wall * 1000,
+      to,
+      seconds: wall,
+      checks,
+      slowest: slow ? `${slow.name} ${Math.round((slow.seconds / 60) * 10) / 10} min` : '',
+      failed: (Array.isArray(g.failed) ? g.failed : []).map((x: unknown) => String(x).split('\n')[0].slice(0, 200)),
+    };
   };
   const gates = gateFiles.map((f) => gateRun(f, f.replace('.json', '')));
   const finalStarts = log.filter((e: any) => e.event === 'final-gate.start');

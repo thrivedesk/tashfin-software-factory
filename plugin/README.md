@@ -9,15 +9,17 @@ The agents and skills a project gets when it installs Tashfin.
 
 | Kind | Name | Job | Status |
 |---|---|---|---|
-| skill | [`kickoff`](skills/kickoff/SKILL.md) | Interview, research, product and engineering docs, plan, config, two owner checkpoints, start | draft (M0) |
-| agent | [`product-owner`](agents/product-owner.md) | What gets built and why: vision, personas, PRD with testable acceptance, release plan; answers product questions during the build | draft (M0) |
-| agent | [`cto`](agents/cto.md) | How it gets built: architecture, ADRs, SDLC, `AGENTS.md`, the build plan and `tashfin.yaml`; answers technical questions during the build | draft (M0) |
-| agent | `builder` | One session per task: plan, build, fix, answer review | M1 |
-| agent | `reviewer` | Read-only review through a lens, the combined checklist, or the synthesizer | M1 |
-| agent | `investigator` | Read-only root cause after repeated red rounds | M1 |
+| skill | [`kickoff`](skills/kickoff/SKILL.md) | Interview, research, product and engineering docs, plan, config, two owner checkpoints, start | M1 |
+| agent | [`product-owner`](agents/product-owner.md) | What gets built and why: vision, personas, PRD with testable acceptance, release plan; answers product questions during the build | M1 |
+| agent | [`cto`](agents/cto.md) | How it gets built: architecture, ADRs, SDLC, `AGENTS.md`, the build plan and `tashfin.yaml`; answers technical questions during the build | M1 |
+| agent | [`tashfin`](agents/tashfin.md) | The builder: one session per task: ground, plan, build, gate, review, fix, investigate, declare | M1 |
+| agent | [`tashfin-reviewer`](agents/tashfin-reviewer.md) | Read-only review through a lens, the combined checklist, the synthesizer or a continuation round | M1 |
+| agent | [`tashfin-investigator`](agents/tashfin-investigator.md) | Read-only root cause after repeated red rounds | M1 |
 
-The builder, reviewer and investigator prompts are project-neutral templates with slots a project fills from
-`tashfin/prompts/` (its rules, stack notes, extra lenses). Review lenses shipped with the core: `combined`, `code`,
-`tests`, `errors`, `simplify`, `async`, `performance`, `security`, `ui`, `docs`, `synthesize`.
+`tashfin run` hands the builder, reviewer and investigator to the agent CLI itself, from this folder, with the
+project's own instructions appended: `tashfin/prompts/tashfin.md` (builder), `tashfin/prompts/tashfin-reviewer.md` and
+one file per extra lens in `tashfin/prompts/lenses/` (reviewer), `tashfin/prompts/tashfin-investigator.md`. Lenses
+shipped with the core: `combined`, `code`, `seams`, `simplify`, `tests`, `errors`, `async`, `perf`, `security`,
+`secrets`, `ui`, `docs`, `synthesize`, `continuation`.
 
 How the roles work together: [docs/team.md](../docs/team.md). The lifecycle they follow: [docs/sdlc.md](../docs/sdlc.md).

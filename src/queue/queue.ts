@@ -12,6 +12,8 @@
  *   queue.log         one JSON line per event; progress.md and report.md, rewritten as tasks end
  *   allow             (tashfin plan milestone) only these tasks may start; absent = every ready task
  *   queue.rearm       task ids to give fresh attempts once you fixed what blocked them; read and deleted each loop
+ *   queue.pause       (tashfin queue --pause [--only A,B]) nothing new starts but the ids listed; running tasks finish
+ *                     and the queue waits until --resume removes the file
  *   queue.pid, queue.heartbeat, queue.launch.json   for the dashboard's watchdog (watchdog.ts)
  *
  * Self-healing: every child the loop waits on has a timeout, every wait is bounded, a wall-clock jump across a wait
@@ -30,7 +32,7 @@ import { readJson } from '../core/fsx.ts';
 import { fetchBase, hasRemote } from '../core/git.ts';
 import { readLedger, type LedgerEntry } from '../core/ledger.ts';
 import { TOOL_ROOT } from '../core/paths.ts';
-import { aliveAs, notify, setShDefaults, sh, sleep } from '../core/sh.ts';
+import { aliveAs, killTree, notify, setShDefaults, sh, sleep } from '../core/sh.ts';
 import { duGb, freeGb, laneNames, sweepLanes } from '../lanes/disk.ts';
 import { laneDir, laneOf } from '../lanes/env.ts';
 import { landedOnBase, loadPlan, notStartable, readAllow, type Plan, type Task } from '../plan/plan.ts';
@@ -52,6 +54,36 @@ export type QueueOptions = {
 };
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+export const pauseFile = (state: string) => join(state, 'queue.pause');
+export const readPause = (state: string): Set<string> | undefined =>
+  existsSync(pauseFile(state)) ? new Set(readFileSync(pauseFile(state), 'utf8').split(/\s+/).filter(Boolean)) : undefined;
+
+/** `tashfin queue --pause | --resume | --stop`: controls a running queue from another terminal. */
+export function control(state: string, what: 'pause' | 'resume' | 'stop', only?: string[]): string[] {
+  const out: string[] = [];
+  const pid = Number(existsSync(join(state, 'queue.pid')) ? readFileSync(join(state, 'queue.pid'), 'utf8') : 0);
+  const running = !!pid && aliveAs(pid, QUEUE_NEEDLE);
+  if (what === 'pause') {
+    writeFileSync(pauseFile(state), (only ?? []).join(' ') + '\n');
+    out.push(only?.length ? `paused: only ${only.join(', ')} may start; running tasks finish` : 'paused: nothing new starts; running tasks finish');
+  } else if (what === 'resume') {
+    rmSync(pauseFile(state), { force: true });
+    out.push('resumed: every ready task may start');
+  } else {
+    if (running) process.kill(pid, 'SIGTERM');
+    for (const d of runDirs(state)) {
+      const st = readJson(join(runsDir(state), d, 'state.json')) as State | undefined;
+      if (st?.pid && aliveAs(st.pid, RUN_NEEDLE) && !existsSync(join(runsDir(state), d, 'final.json'))) {
+        killTree(st.pid);
+        out.push(`stopped ${st.id} (${d}); its branch ${st.branch} keeps the work, and the next run continues from it`);
+      }
+    }
+    out.unshift(running ? `stopped the queue (pid ${pid})` : 'no queue was running');
+    return out;
+  }
+  if (!running) out.push('no queue is running: start one with `tashfin queue`');
+  return out;
+}
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length ? s[Math.floor(s.length / 2)] : undefined;
@@ -273,12 +305,13 @@ export async function queue(cfg: Config, state: string, o: QueueOptions = {}): P
     const m = merged();
     const done = doneOf(p, m);
     const allow = readAllow(state);
-    const ready = startable({ plan: p, done, merged: m, ledger, running: new Set(lanes.keys()), allow, only: o.only });
-    return { p, done, m, allow, ready };
+    const paused = readPause(state);
+    const ready = startable({ plan: p, done, merged: m, ledger, running: new Set(lanes.keys()), allow, only: o.only }).filter((t) => !paused || paused.has(t.id));
+    return { p, done, m, allow, paused, ready };
   };
 
   if (o.dry) {
-    const { p, done, m, allow, ready } = next();
+    const { p, done, m, allow, paused, ready } = next();
     const b = budget();
     console.log(`done ${done.size}/${p.tasks.length}; ready now: ${ready.map((t) => t.id).join(', ') || '-'}`);
     console.log(`next: ${ready[0] ? `${ready[0].id} (${ready[0].title})` : '-'}; lanes: ${LANES}; flow: ${thorough ? 'thorough' : 'lean'}; lands as: ${land === 'pr' ? 'pull requests' : remote ? `pushes to origin/${cfg.project.default_branch}` : `local ${cfg.project.default_branch}`}`);
@@ -287,6 +320,7 @@ export async function queue(cfg: Config, state: string, o: QueueOptions = {}): P
     const failed = p.tasks.filter((t) => ledger[t.id]?.status === 'failed' && ledger[t.id].attempts >= MAX_ATTEMPTS);
     if (failed.length) console.log(`needs you: ${failed.map((t) => t.id).join(', ')} (fix the blocker, then: echo ${failed[0].id} >> ${f('queue.rearm')})`);
     if (allow) console.log(`allow-list: only ${[...allow].join(', ') || 'nothing'} may start (tashfin plan milestone)`);
+    if (paused) console.log(`paused: ${paused.size ? `only ${[...paused].join(', ')} may start` : 'nothing new starts'} (tashfin queue --resume)`);
     console.log(`disk: ${b.free} GB free; the first lane needs ${cfg.lanes.disk.min_free_gb} GB, each more ${r1(cfg.lanes.disk.min_free_gb + footprint())} GB`);
     return 0;
   }
@@ -335,9 +369,16 @@ export async function queue(cfg: Config, state: string, o: QueueOptions = {}): P
     beat();
     fetchBase(cfg.root, cfg.project.default_branch);
     rearm();
-    const { p, done, allow, ready } = next();
+    const { p, done, allow, paused, ready } = next();
     report(p, done);
-    const candidate = o.maxTasks !== undefined && started >= o.maxTasks ? undefined : ready[0];
+    const capped = o.maxTasks !== undefined && started >= o.maxTasks;
+    const candidate = capped ? undefined : ready[0];
+    if (!candidate && !lanes.size && paused && !capped) {
+      if (lastWait !== 'pause') log('wait.pause', { allowed: [...paused], hint: 'tashfin queue --resume' });
+      lastWait = 'pause';
+      await nap(tick);
+      continue;
+    }
     if (!candidate && !lanes.size) {
       const left = p.tasks.filter((t) => !done.has(t.id)).map((t) => t.id);
       log('queue.end', { done: done.size, total: p.tasks.length, left, allowList: allow ? [...allow] : undefined });

@@ -31,3 +31,6 @@ export const mtimeMs = (p: string) => (existsSync(p) ? statSync(p).mtimeMs : NaN
 /** A glob matcher over repo-relative paths (Bun.Glob). */
 export const globMatch = (patterns: string[] | undefined, path: string) =>
   (patterns ?? []).some((p) => new Bun.Glob(p).match(path));
+
+/** A finite number from untrusted JSON (run files an agent can write), else `fallback`. */
+export const num = <T = number>(x: unknown, fallback: T = 0 as T): number | T => (typeof x === 'number' && Number.isFinite(x) ? x : fallback);

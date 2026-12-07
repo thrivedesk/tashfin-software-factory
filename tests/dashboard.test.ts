@@ -31,7 +31,7 @@ function fixture() {
 describe('dashboard', () => {
   test('/api reports the plan, the ledger and recent events', async () => {
     const { d } = fixture();
-    const api = await d.fetch(new Request('http://x/api')).json();
+    const api: any = await d.fetch(new Request('http://127.0.0.1:7777/api')).json();
     expect(api.project).toBe('dash');
     expect(api.done).toBe(1);
     expect(api.total).toBe(2);
@@ -42,13 +42,27 @@ describe('dashboard', () => {
 
   test('pages render, and documents are served only from the run, by allowed name', async () => {
     const { d } = fixture();
-    const get = (p: string) => d.fetch(new Request('http://x' + p));
+    const get = (p: string, host = '127.0.0.1:7777') => d.fetch(new Request('http://' + host + p));
     expect((await get('/')).status).toBe(200);
     expect(await (await get('/reports')).text()).toContain('Every run');
     expect(await (await get('/report?task=T-1')).text()).toContain('Fixes verified');
     expect(await (await get('/doc?task=T-1&name=plan.md')).text()).toBe('the plan\n');
     for (const p of ['/doc?task=T-1&name=state.json', '/doc?task=T-1&name=../../queue.json', '/doc?task=..%2F..&name=plan.md', '/elsewhere'])
       expect((await get(p)).status).toBe(404);
+    expect((await get('/api', 'evil.example:7777')).status).toBe(403);
+    expect((await get('/', 'localhost:7777')).status).toBe(200);
+  });
+
+  test('numbers from agent-written run files never reach the page as markup', async () => {
+    const { R, d } = fixture();
+    const evil = '<img src=x onerror=alert(1)>';
+    writeFileSync(join(R, 'gate-2.json'), JSON.stringify({ green: false, full: true, seconds: evil, gates: [{ name: 'x', code: 1, seconds: evil, waited: evil }] }));
+    writeFileSync(join(R, 'review', 'verdict.json'), JSON.stringify({ ready: false, counts: { critical: evil, important: evil } }));
+    writeFileSync(join(R, 'log.jsonl'), JSON.stringify({ at: new Date().toISOString(), event: 'run.start' }) + '\n');
+    writeFileSync(join(R, '..', '..', 'queue.json'), JSON.stringify({ 'T-1': { status: 'running', attempts: 1, minutes: evil } }));
+    const api = JSON.stringify(await d.fetch(new Request('http://127.0.0.1/api')).json());
+    expect(api).not.toContain('onerror');
+    expect(await (await d.fetch(new Request('http://127.0.0.1/report?task=T-1'))).text()).not.toContain('<img');
   });
 
   test('insights: time per step, review found and fixed, final check', () => {

@@ -15,7 +15,7 @@ import { baseRef, hasRemote } from '../core/git.ts';
 import { readLedger } from '../core/ledger.ts';
 import { machineDir } from '../core/paths.ts';
 import { aliveAs, setShDefaults, sh } from '../core/sh.ts';
-import { freeGb } from '../lanes/disk.ts';
+import { freeGb, swapUsedGb } from '../core/host.ts';
 import { landedOnBase, loadPlan, type Plan } from '../plan/plan.ts';
 import { QUEUE_NEEDLE, RUN_NEEDLE } from '../queue/queue.ts';
 import { STALE_MS, TICK_MS, watchdog } from '../queue/watchdog.ts';
@@ -357,9 +357,8 @@ export function createDashboard(cfg: Config, state: string) {
     const free = freeGb();
     const minFree = cfg.lanes.disk.min_free_gb;
     checks.push({ level: free < minFree + 4 ? 'wait' : 'ok', label: 'Disk', detail: `${free.toFixed(1)} GB free; new tasks start at ${minFree} GB${free < minFree ? ' — new starts are paused' : ''}` });
-    if (process.platform === 'darwin') {
-      const swap = sh(['sysctl', '-n', 'vm.swapusage']).out.match(/used = ([\d.]+)M/);
-      const swapGb = swap ? Number(swap[1]) / 1024 : 0;
+    const swapGb = swapUsedGb();
+    if (swapGb !== undefined) {
       checks.push({ level: swapGb > 16 ? 'wait' : 'ok', label: 'Memory', detail: `${swapGb.toFixed(1)} GB swap in use${swapGb > 16 ? ': tests may time out' : ''}` });
     }
     const allow = existsSync(join(state, 'allow')) ? readFileSync(join(state, 'allow'), 'utf8').split(/\s+/).filter(Boolean) : undefined;

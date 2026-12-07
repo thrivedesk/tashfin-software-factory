@@ -4,13 +4,13 @@
  * `clean_below_gb` free, a finished lane's directory goes at once. The queue starts no lane below `min_free_gb`.
  */
 import { existsSync, readdirSync, rmSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../config/types.ts';
 import { loadPreset } from '../config/load.ts';
 import { sh } from '../core/sh.ts';
 
-export const freeGb = (path = homedir()) => Number(sh(['df', '-k', path], { timeoutMs: 20_000 }).out.trim().split('\n').pop()?.split(/\s+/)[3] ?? 0) / 1048576;
+export { freeGb } from '../core/host.ts';
+import { freeGb } from '../core/host.ts';
 export const duGb = (p: string) => (existsSync(p) ? Number(sh(['du', '-sk', p], { timeoutMs: 300_000 }).out.trim().split(/\s+/)[0] || 0) / 1048576 : 0);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 

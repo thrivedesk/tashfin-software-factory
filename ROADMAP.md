@@ -73,3 +73,6 @@ The pre-extraction version already built two complete products. M3 proves the ex
 - Running Tashfin's flow on top of other workflow engines.
 - Planning agents (product and architecture) that write the plan the queue builds.
 - Multi-machine lanes.
+- Flaky-versus-real classification of end-to-end failures before a rerun, and a "red `main`" intake that turns a
+  failed CI run into a fix task (ideas from CI failure agents such as OpenSRE).
+- Masking personal data and secrets in context before it reaches a model.

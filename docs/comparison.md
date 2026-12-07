@@ -42,6 +42,28 @@ steps as a YAML graph and it runs them in worktrees. The comparison below is Arc
 | Landing | branch stays | pull request, squash to `main`, or branch |
 | Strengths of the other | documented, installable, any workflow shape, web UI, chat and GitHub triggers, community | |
 
+## Tashfin and CI failure agents (OpenSRE)
+
+[OpenSRE](https://github.com/Tracer-Cloud/opensre) (Tracer Cloud, Apache-2.0, public alpha in late 2026) is an
+agent for when CI goes red: it reads a failed run, separates flaky infrastructure from real regressions, traces the
+root cause (also across production tools such as Kubernetes, cloud logs and error trackers, by its own account),
+masks personal data before sending context to a model, and can push a fix to the branch for a person to review. It
+runs interactively or headless inside CI, with your own models.
+
+| | OpenSRE | Tashfin |
+|---|---|---|
+| Starts from | a failed CI run or an incident | a goal, then a plan |
+| When | after code is pushed or merged | before anything reaches `main` |
+| Job | diagnose and repair what broke | plan, build, check, review and land new work |
+| Root cause | its main job, across the stack | the read-only investigator, inside a task's fix ladder |
+| Writes code | optionally, a fix pushed for review | yes, on the task's own branch; the launcher lands it |
+| Models | your own, several vendors | Claude Code first |
+
+They fit together: Tashfin keeps red commits off `main`; a CI failure agent handles what breaks anyway, such as
+flaky infrastructure or production-only failures. Two ideas from it are worth taking (see the roadmap's "Later"):
+flaky-versus-real classification for the launcher's end-to-end reruns, and masking personal data before context
+leaves the machine.
+
 ## Where others are stronger today
 
 - **General and mature.** Engines and platforms work on any repository and workflow shape, install in minutes and
@@ -50,6 +72,8 @@ steps as a YAML graph and it runs them in worktrees. The comparison below is Arc
   (see [the safety model](safety-model.md)).
 - **Multiple models.** Several tools let you pick the model vendor per step. Tashfin starts with Claude Code.
 - **Steering UI.** Web UIs with approvals and chat triggers. Tashfin's dashboard is mostly for watching.
+- **Production reach.** Incident and CI agents connect to clusters, cloud logs and error trackers. Tashfin works on
+  the repository and its test stack only.
 
 ## Using them together
 

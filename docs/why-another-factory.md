@@ -13,6 +13,7 @@ As of December 2026 (third-party details come from public listings; check them b
 | Autonomous agent platforms | OpenHands, Devin, Factory (Droids) | An agent with a sandbox (shell, browser) that takes an issue to a pull request, hosted or self-hosted |
 | Parallel-session managers | Claude Squad, Emdash, Sculptor, Orca, OpenAI Symphony | Run several agent sessions side by side, usually in worktrees, with a person steering |
 | Vendor cloud agents | GitHub Copilot coding agent, OpenAI Codex cloud, Google Jules, Claude Code on the web | Assign an issue, get a pull request, in the vendor's cloud |
+| CI failure and incident agents | OpenSRE (Tracer Cloud) | Read a failed CI run or an incident, trace the root cause across the stack and tools, and propose or push a fix for review |
 
 These are good tools. Most of them answer one of two questions:
 
@@ -48,6 +49,8 @@ Use another tool when:
 - **you want to design your own workflow shapes** (an engine such as Archon fits better);
 - **you need a sandbox** because you can't give an agent your machine (OpenHands or a vendor cloud agent);
 - **you want to steer sessions by hand** rather than hand over a plan (a session manager);
+- **your problem is red builds or incidents on code that already exists** (a CI failure or incident agent such as
+  OpenSRE works after the merge, across your production tools; Tashfin works before it);
 - **you need several model vendors today** (Tashfin starts with Claude Code; other agent CLIs are on the roadmap,
   not in the first version);
 - **you want chat or GitHub triggers and a web UI for approvals** (Tashfin's dashboard reads more than it steers).

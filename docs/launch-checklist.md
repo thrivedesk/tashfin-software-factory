@@ -4,17 +4,14 @@ What must be true before this repository goes public. Items marked **owner** are
 
 ## Decisions (owner)
 
-- [ ] **Licence.** Intended model: free for non-commercial use, paid for commercial use. MIT does not do that (it
-      makes commercial use free); see [licensing](licensing.md) for the options (recommended: PolyForm
-      Noncommercial + a commercial licence). Add `LICENSE`, `COMMERCIAL.md`, a CLA, and update the README.
-- [ ] **Commercial licence terms and price**, and where to buy.
+- [x] **Licence.** MIT, chosen 2026-12-07 ([licensing](licensing.md)); `LICENSE` added.
 - [ ] **Name.** "Software factory" is shared with Factory AI, Mastra Factory and Warp Factories. Confirm "Tashfin
       Software Factory", check the package name (`tashfin` on npm) and trademark search.
 - [ ] **Ownership of ported code.** Tashfin was ported from an earlier internal pipeline. Confirm the right to publish
-      that code under the chosen licence.
+      that code under MIT, and that the copyright line in `LICENSE` names the right holder (a person or a company).
 - [ ] **Agent vendor terms.** Confirm the agent vendor's terms allow automated, unattended and commercial use as the
       factory does it.
-- [ ] **Price and model.** Free and open, open core, or paid; any hosted offer.
+- [ ] **Business model** around the open code, if any: support, a hosted offer, services.
 - [ ] **Contacts.** An address for code of conduct reports and security reports, or confirm GitHub private
       vulnerability reporting alone.
 

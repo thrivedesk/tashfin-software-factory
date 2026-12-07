@@ -16,3 +16,4 @@ All notable changes to this project are written here. The format follows
   ADRs 7 to 9.
 - The Claude Code plugin's first drafts: the `kickoff` skill and the `product-owner` and `cto` agents, with a
   marketplace entry.
+- MIT licence (ADR 9); OpenSRE and CI-failure agents in the comparison.

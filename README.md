@@ -3,7 +3,7 @@
 **Tell your agent what you want. Tashfin plans it, builds it, checks it, reviews it and lands it: one task after
 another, unattended, on your own machine.**
 
-Tashfin is a software factory for [Claude Code](https://claude.com/claude-code). You start with one prompt to your
+Tashfin is an open-source software factory for [Claude Code](https://claude.com/claude-code). You start with one prompt to your
 agent. A planning team of agents (a product owner and a CTO) interviews you, writes the product and engineering docs,
 and turns them into a plan: tasks with dependencies and acceptance criteria, grouped in milestones. You approve twice.
 Then the factory works through the plan in parallel lanes. Each task gets its own
@@ -264,7 +264,4 @@ everyone.
 
 ## Licence
 
-Not chosen yet; until a licence file is added, all rights are reserved. The intended model is **free for
-non-commercial use, paid for commercial use**. That needs a source-available licence (for example PolyForm
-Noncommercial) plus a commercial licence; MIT would make commercial use free. The options are in
-[docs/licensing.md](docs/licensing.md).
+[MIT](LICENSE). Free for any use, commercial included. The licence covers the code, not the Tashfin name.

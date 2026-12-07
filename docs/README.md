@@ -30,5 +30,5 @@
 
 ## Release
 
-- [Licensing](licensing.md): options for "free to use, commercial use pays".
+- [Licensing](licensing.md): MIT, and what it means.
 - [Launch checklist](launch-checklist.md): what must be true before the repository goes public.

@@ -1,19 +1,21 @@
-# 9. Licence model: free for non-commercial use, paid for commercial use
+# 9. Licence: MIT
 
-- Status: proposed (the owner decides; see [docs/licensing.md](../licensing.md))
+- Status: accepted
 - Date: 2026-12-07
 
 ## Context
 
-The owner wants anyone to be able to use Tashfin and commercial users to pay. Permissive licences such as MIT allow
-free commercial use, so they do not fit.
+The owner first wanted "free to use, commercial users pay". Permissive licences such as MIT allow free commercial use,
+so that model would have needed a source-available licence (for example PolyForm Noncommercial) plus a paid
+commercial licence and a contributor licence agreement, and the project could not be called open source.
 
-## Decision (proposed)
+## Decision
 
-PolyForm Noncommercial 1.0.0 for the public repository, plus a paid commercial licence; contributors sign a CLA.
+MIT for the whole repository: the core, the plugin, the docs and the examples.
 
 ## Consequences
 
-- Tashfin is described as source-available, not open source.
-- A commercial licence page, a price and a way to buy are needed before the public release.
-- Some users and communities avoid non-OSI licences; adoption may be slower than with MIT.
+- Tashfin is open source; anyone may use it commercially for free.
+- Contributions are inbound = outbound under MIT; no CLA.
+- The licence does not cover the name; trademark questions stay on the launch checklist.
+- Any revenue comes from around the code (support, hosting, services), not from licensing.

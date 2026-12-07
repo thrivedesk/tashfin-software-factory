@@ -2,125 +2,378 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/shamsbd71/tashfin-software-factory/schemas/tashfin.schema.json",
   "title": "tashfin.yaml (draft)",
-  "description": "Per-project configuration. Draft for milestone M1; see docs/design/configuration.md.",
+  "description": "Per-project configuration. See docs/design/configuration.md. Every key but version and project has a default.",
   "type": "object",
-  "required": ["version", "project", "plan", "checks"],
+  "required": [
+    "version",
+    "project"
+  ],
   "additionalProperties": false,
   "properties": {
-    "version": { "const": 1 },
+    "version": {
+      "const": 1
+    },
     "project": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-        "default_branch": { "type": "string", "default": "main" },
-        "rules": { "type": "string", "description": "The rules file every agent reads first.", "default": "AGENTS.md" }
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "default_branch": {
+          "type": "string",
+          "default": "main"
+        },
+        "rules": {
+          "type": "string",
+          "description": "The rules file every agent reads first.",
+          "default": "AGENTS.md"
+        }
       }
     },
-    "preset": { "enum": ["rust", "node", "python", "none"], "default": "none" },
+    "preset": {
+      "enum": [
+        "rust",
+        "node",
+        "python",
+        "none"
+      ],
+      "default": "none"
+    },
     "plan": {
       "type": "object",
-      "required": ["tasks"],
+      "required": [],
       "additionalProperties": false,
       "properties": {
-        "tasks": { "type": "string" },
-        "decisions": { "type": "string" }
+        "tasks": {
+          "type": "string",
+          "default": "plan/tasks.yaml"
+        },
+        "decisions": {
+          "type": "string",
+          "default": "plan/decisions.md"
+        }
       }
     },
     "land": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "mode": { "enum": ["pr", "main", "none"], "default": "pr" },
-        "commit": { "type": "string", "default": "{id}: {title}" }
+        "mode": {
+          "enum": [
+            "pr",
+            "main",
+            "none"
+          ],
+          "default": "pr"
+        },
+        "commit": {
+          "type": "string",
+          "default": "{id}: {title}"
+        }
       }
     },
     "flow": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "mode": { "enum": ["lean", "thorough"], "default": "lean" },
-        "fix_rounds": { "type": "integer", "minimum": 1, "maximum": 10, "default": 3 },
-        "review_rounds": { "type": "integer", "minimum": 1, "maximum": 10, "default": 3 },
-        "plan_max_lines": { "type": "integer", "minimum": 1, "default": 15 },
-        "decide": { "enum": ["owner", "auto"], "default": "owner" }
+        "mode": {
+          "enum": [
+            "lean",
+            "thorough"
+          ],
+          "default": "lean"
+        },
+        "fix_rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 3
+        },
+        "review_rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 3
+        },
+        "plan_max_lines": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 15
+        },
+        "decide": {
+          "enum": [
+            "owner",
+            "auto"
+          ],
+          "default": "owner"
+        }
       }
     },
     "review": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "normal": { "$ref": "#/$defs/lenses" },
-        "high": { "$ref": "#/$defs/lenses" },
-        "high_when": { "type": "array", "items": { "type": "string" }, "description": "Globs that make a task high-risk." }
+        "normal": {
+          "$ref": "#/$defs/lenses"
+        },
+        "high": {
+          "$ref": "#/$defs/lenses"
+        },
+        "high_when": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs that make a task high-risk."
+        }
       }
     },
     "lanes": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "max": { "type": "integer", "minimum": 1, "default": 2 },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2
+        },
         "ports": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "base": { "type": "integer", "minimum": 1024, "maximum": 65000 },
-            "block": { "type": "integer", "minimum": 1, "maximum": 100 },
-            "skip": { "type": "array", "items": { "type": "integer" } }
+            "base": {
+              "type": "integer",
+              "minimum": 1024,
+              "maximum": 65000,
+              "default": 9500
+            },
+            "block": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            },
+            "skip": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Block bases never used (another tool owns them)."
+            }
           }
         },
         "disk": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "min_free_gb": { "type": "number", "minimum": 0 },
-            "clean_below_gb": { "type": "number", "minimum": 0 },
-            "lane_max_gb": { "type": "number", "minimum": 0 }
+            "min_free_gb": {
+              "type": "number",
+              "minimum": 0,
+              "default": 15,
+              "description": "No new lane starts below this much free disk."
+            },
+            "clean_below_gb": {
+              "type": "number",
+              "minimum": 0,
+              "default": 30,
+              "description": "Below this, a finished lane loses its cache directory at once."
+            },
+            "lane_max_gb": {
+              "type": "number",
+              "minimum": 0,
+              "default": 30,
+              "description": "A lane cache over this size is cleared before its next task."
+            }
           }
         },
-        "env": { "type": "object", "additionalProperties": { "type": "string" } }
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Exported to the agent and the checks, per lane. {port} is the block's first port, {port.N} the N-th, {lane} the lane number, {lane_dir} the lane's cache directory."
+        }
       }
     },
     "services": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "compose": { "type": "string" } }
+      "properties": {
+        "compose": {
+          "type": "string",
+          "description": "Compose file; each lane runs its own compose project and network."
+        }
+      }
     },
-    "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
-    "checks_extra": { "type": "array", "items": { "$ref": "#/$defs/check" } },
-    "e2e": {
+    "agent": {
       "type": "object",
-      "required": ["run"],
       "additionalProperties": false,
       "properties": {
-        "run": { "type": "string", "description": "Command; {specs} is replaced by the selected spec files." },
-        "map": { "type": "string" },
-        "full_every": { "type": "integer", "minimum": 1 },
-        "full_on_milestone_close": { "type": "boolean", "default": true },
-        "exclusive": { "type": "boolean", "default": true }
+        "command": {
+          "type": "string",
+          "default": "claude",
+          "description": "The agent CLI."
+        },
+        "fast_model": {
+          "type": "string",
+          "default": "sonnet",
+          "description": "Model for single-lens reviews and normal-tier continuation rounds in the lean flow."
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "checks_extra": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "e2e": {
+      "type": "object",
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": "string",
+          "description": "Command; {specs} becomes the selected spec files (empty for every spec)."
+        },
+        "retry": {
+          "type": "string",
+          "description": "One rerun of the failures only, e.g. playwright test --last-failed."
+        },
+        "setup": {
+          "type": "string"
+        },
+        "teardown": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string",
+          "description": "Directory the commands run in."
+        },
+        "specs": {
+          "type": "string",
+          "description": "Directory holding the spec files; map entries are relative to it."
+        },
+        "spec_suffix": {
+          "type": "string",
+          "default": ".spec.ts"
+        },
+        "map": {
+          "type": "string",
+          "description": "Which specs a change relates to; see docs/design/configuration.md."
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "full_every": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5
+        },
+        "full_on_milestone_close": {
+          "type": "boolean",
+          "default": true
+        },
+        "exclusive": {
+          "type": "boolean",
+          "default": true
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5400
+        }
       }
     },
     "guard": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "protected": { "type": "array", "items": { "type": "string" } },
+        "protected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "forbid_added": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["pattern", "reason"],
+            "required": [
+              "pattern",
+              "reason"
+            ],
             "additionalProperties": false,
             "properties": {
-              "pattern": { "type": "string", "description": "A regular expression matched against added lines." },
-              "in": { "type": "array", "items": { "type": "string" } },
-              "reason": { "type": "string" }
+              "pattern": {
+                "type": "string",
+                "description": "A regular expression matched against added lines."
+              },
+              "in": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "reason": {
+                "type": "string"
+              },
+              "unless_near": {
+                "type": "string",
+                "description": "Allowed when this regex matches the line or the few lines above it (e.g. a reason comment)."
+              },
+              "outside_tests": {
+                "type": "boolean",
+                "description": "Only in non-test code (guard.test_paths and guard.test_region)."
+              }
             }
           }
         },
-        "forbid_removed_lines_in": { "type": "array", "items": { "type": "string" } },
-        "secrets": { "type": "array", "items": { "type": "string" } }
+        "forbid_removed_lines_in": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "test_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of test code."
+        },
+        "test_region": {
+          "type": "string",
+          "description": "A regex that opens a test region inside a source file (to its closing brace)."
+        }
       }
     }
   },
@@ -128,20 +381,132 @@
     "lenses": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" }
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      }
     },
     "check": {
       "type": "object",
-      "required": ["name", "run"],
+      "required": [
+        "name",
+        "run"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "stage": { "type": "integer", "minimum": 0, "maximum": 9, "default": 1 },
-        "run": { "type": "string", "minLength": 1 },
-        "when": { "type": "array", "items": { "type": "string" }, "description": "Paths that must exist for the check to apply." },
-        "fast": { "type": "boolean", "default": false },
-        "cwd": { "type": "string" },
-        "timeout_s": { "type": "integer", "minimum": 1 }
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "default": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths that must exist for the check to apply."
+        },
+        "fast": {
+          "type": "boolean",
+          "default": false
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1800
+        },
+        "fast_run": {
+          "type": "string",
+          "description": "The command under --fast."
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Checks that must pass first; else this one is blocked."
+        },
+        "requires": {
+          "type": "string",
+          "description": "A program that must be on PATH."
+        },
+        "install": {
+          "type": "string",
+          "description": "How to install `requires`, shown when it is missing."
+        },
+        "fallback": {
+          "type": "string",
+          "description": "Run instead when `requires` is missing."
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "when_contains": {
+          "type": "object",
+          "required": [
+            "file",
+            "pattern"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            }
+          }
+        },
+        "cache": {
+          "type": "object",
+          "required": [
+            "key",
+            "stamp"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "stamp": {
+              "type": "string"
+            }
+          },
+          "description": "Skipped while the key files hash to what the stamp file holds."
+        },
+        "exclusive": {
+          "type": "boolean",
+          "description": "One run of this check at a time on this machine."
+        },
+        "setup": {
+          "type": "string"
+        },
+        "teardown": {
+          "type": "string"
+        },
+        "retry": {
+          "type": "string",
+          "description": "One rerun when red (failures only); red twice is red."
+        }
       }
     }
   }

@@ -1,0 +1,24 @@
+{
+  "name": "tashfin",
+  "version": "0.1.0-dev",
+  "description": "Tashfin Software Factory: builds a written plan into landed, checked and reviewed code with coding agents.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "tashfin": "src/cli.ts"
+  },
+  "engines": {
+    "bun": ">=1.3.0"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "check": "bun run typecheck && bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "ajv": "^8.20.0",
+    "typescript": "^7.0.2"
+  }
+}

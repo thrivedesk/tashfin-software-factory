@@ -18,7 +18,7 @@
  * loop (docs/sandbox.md).
  */
 import { createHash } from 'node:crypto';
-import { chmodSync, closeSync, constants, fstatSync, openSync, readSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, constants, fstatSync, openSync, readSync, existsSync, lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { Config } from '../config/types.ts';
 import { machineDir, TOOL_ROOT } from '../core/paths.ts';
@@ -124,15 +124,25 @@ export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string;
 export type AdminFacts = { paths: string[]; state: string };
 const TRUSTED = ['commondir', 'gitdir', 'config.worktree'];
 const MAX_ADMIN_BYTES = 64 * 1024;
-/** SHA-256 of a regular file, read in chunks through a descriptor that follows no link and never blocks on a pipe. */
-function sha256Of(p: string): string {
+/**
+ * A regular file's content (small) or SHA-256 (large), read through one descriptor that follows no link and never
+ * blocks on a pipe, so a file swapped after lstat cannot hang or mislead the check.
+ */
+function readTrusted(p: string): [string, string] {
   const fd = openSync(p, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
-    if (!fstatSync(fd).isFile()) return 'not-a-file';
+    const st = fstatSync(fd);
+    if (!st.isFile()) return ['other', `${st.mode}:${st.dev}:${st.ino}:${st.mtimeMs}`];
     const h = createHash('sha256');
+    const chunks: Buffer[] = [];
     const buf = Buffer.alloc(1 << 20);
-    for (let n; (n = readSync(fd, buf)) > 0; ) h.update(buf.subarray(0, n));
-    return h.digest('hex');
+    let total = 0;
+    for (let n; (n = readSync(fd, buf)) > 0; ) {
+      h.update(buf.subarray(0, n));
+      total += n;
+      if (total <= MAX_ADMIN_BYTES) chunks.push(Buffer.from(buf.subarray(0, n)));
+    }
+    return total > MAX_ADMIN_BYTES ? ['large', h.digest('hex')] : ['file', Buffer.concat(chunks).toString('utf8')];
   } finally {
     closeSync(fd);
   }
@@ -146,13 +156,17 @@ function factsOf(paths: string[]): string {
       } catch {
         return [p, 'none'];
       }
-      if (st.isSymbolicLink()) return [p, 'symlink', readlinkSync(p)];
-      if (st.isDirectory()) return [p, 'dir'];
-      // Only a small regular file is read whole. A large one is hashed in chunks; a pipe, socket or device is never
-      // read (it would block the launcher) and is recorded by its identity, so any change to it is seen.
-      if (!st.isFile()) return [p, 'other', `${st.mode}:${st.dev}:${st.ino}:${st.mtimeMs}`];
-      if (st.size > MAX_ADMIN_BYTES) return [p, 'large', sha256Of(p)];
-      return [p, 'file', readFileSync(p, 'utf8')];
+      // Never throws: a path that cannot be read (changed under us, no permission) is recorded as such, which
+      // differs from what git wrote, so it counts as a change and goes through the tamper path.
+      try {
+        if (st.isSymbolicLink()) return [p, 'symlink', readlinkSync(p)];
+        if (st.isDirectory()) return [p, 'dir'];
+        // A pipe, socket or device is never read (it would block the launcher): recorded by its identity.
+        if (!st.isFile()) return [p, 'other', `${st.mode}:${st.dev}:${st.ino}:${st.mtimeMs}`];
+        return [p, ...readTrusted(p)];
+      } catch (e) {
+        return [p, 'unreadable', String((e as NodeJS.ErrnoException).code ?? e)];
+      }
     }),
   );
 }
@@ -168,7 +182,7 @@ export function restoreAdmin(before: AdminFacts) {
   for (const [p, kind, content] of JSON.parse(before.state) as [string, string, string?][]) {
     // What was not a small file, a link or a folder before cannot be rewritten: leave it rather than delete it.
     // The run ends with nothing landed either way.
-    if (kind === 'large' || kind === 'other') continue;
+    if (kind === 'large' || kind === 'other' || kind === 'unreadable') continue;
     rmSync(p, { recursive: true, force: true });
     if (kind === 'file') writeFileSync(p, content ?? '', { flag: 'wx' });
     else if (kind === 'symlink') symlinkSync(content!, p);

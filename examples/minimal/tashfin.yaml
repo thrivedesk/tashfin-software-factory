@@ -1,4 +1,4 @@
-# Draft example for milestone M1: a small Node/TypeScript service. See docs/design/configuration.md.
+# Example: a small Node/TypeScript service. Reference: docs/design/configuration.md.
 version: 1
 
 project:

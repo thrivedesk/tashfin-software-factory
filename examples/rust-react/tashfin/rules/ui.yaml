@@ -1,0 +1,21 @@
+# The web app's UI rules: components from the design system, styled with utility classes and theme tokens only.
+rules:
+  - name: no inline styles
+    files: ["web/src/**/*.tsx"]
+    forbid: "style=\\{"
+    message: "Style with utility classes, not style props."
+  - name: no arbitrary utility values
+    files: ["web/src/**/*.tsx", "web/src/**/*.ts"]
+    except: ["web/src/components/ui/**"]
+    forbid: "\\b(w|h|p|m|gap|text|bg)-\\[[^\\]]+\\]"
+    message: "Use the default scale or a theme token, not an arbitrary value."
+  - name: one stylesheet
+    files: ["web/src/**/*.css", "web/src/**/*.scss"]
+    except: ["web/src/styles/theme.css"]
+    forbid_file: true
+    message: "The theme file is the only stylesheet."
+  - name: HTTP through the API layer
+    files: ["web/src/**/*.ts", "web/src/**/*.tsx"]
+    except: ["web/src/lib/api/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx"]
+    forbid: "\\bfetch\\("
+    message: "Call the server only through web/src/lib/api/."

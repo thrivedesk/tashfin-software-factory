@@ -1,0 +1,44 @@
+version: 1
+
+milestones:
+  - id: CORE
+    title: Sign in and see your invoices
+    closer: CORE-03
+
+tasks:
+  - id: CORE-01
+    title: Workspace scaffold with the checks green
+    milestone: CORE
+    deps: []
+    problem: |
+      There is no code yet, so no check can run.
+    outcome: |
+      The cargo workspace, the web app and the compose stack exist, and `tashfin gate` is green on main.
+    acceptance:
+      - "`tashfin gate` passes on main, every configured check applying."
+    files: [Cargo.toml, web/package.json, infra/compose.yaml]
+
+  - id: CORE-02
+    title: Email sign-in
+    milestone: CORE
+    deps: [CORE-01]
+    risk: high
+    problem: |
+      Nobody can sign in.
+    outcome: |
+      A visitor signs in with a one-time code sent to their email and lands on an empty invoices page.
+    acceptance:
+      - Given a new email, when the visitor enters the code they were sent, then a session starts and they see Invoices.
+      - Given a wrong code three times, then the code stops working.
+    files: [crates/auth/src/lib.rs, web/src/routes/sign-in.tsx]
+
+  - id: CORE-03
+    title: "Journey: sign in and see your invoices"
+    milestone: CORE
+    deps: [CORE-02]
+    problem: |
+      The milestone has no test that walks it end to end.
+    outcome: |
+      An end-to-end spec signs in a new user and opens the invoices page on the whole stack.
+    acceptance:
+      - The journey spec passes against the compose stack.

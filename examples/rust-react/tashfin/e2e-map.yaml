@@ -1,0 +1,22 @@
+# Which end-to-end specs a change runs on the HEAD that lands (paths relative to web/e2e). First rule that applies.
+always: [smoke.spec.ts]
+none:
+  - "docs/**"
+  - "**/*.md"
+  - "crates/*/tests/**"
+  - "crates/*/benches/**"
+  - "web/src/**/*.test.ts"
+  - "web/src/**/*.test.tsx"
+all:
+  - "infra/**"
+  - "Cargo.lock"
+  - "web/package-lock.json"
+  - "web/e2e/support/**"
+  - "crates/api/src/main.rs"
+paths:
+  - { files: ["crates/auth/**", "web/src/routes/sign-in*"], specs: [sign-in.spec.ts] }
+  - { files: ["crates/billing/**"], specs: [billing.spec.ts] }
+keywords:
+  invoice: [invoices.spec.ts]
+  report: [reports.spec.ts]
+core: [sign-in.spec.ts, invoices.spec.ts]

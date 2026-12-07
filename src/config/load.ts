@@ -11,8 +11,9 @@ import type { Check, Config, Preset } from './types.ts';
 export const CONFIG_FILE = 'tashfin.yaml';
 const SCHEMA = join(TOOL_ROOT, 'schemas', 'tashfin.schema.json');
 
-/** Paths no task may change, whatever the project lists: the factory's own config and the rules it is judged by. */
-export const CORE_PROTECTED = ['tashfin.yaml', 'tashfin/**'];
+/** Paths no task may change, whatever the project lists: the factory's own config, the rules it is judged by, and
+ * git attributes (they change what a diff shows). */
+export const CORE_PROTECTED = ['tashfin.yaml', 'tashfin/**', '.gitattributes', '**/.gitattributes'];
 export const DEFAULT_SECRETS = ['.env', '.env.*', '**/.env', '**/.env.*', '**/*.pem', '**/*.key', '**/id_rsa*', '**/*.p12'];
 
 const DEFAULTS = {

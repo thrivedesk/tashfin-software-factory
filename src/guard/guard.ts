@@ -51,24 +51,26 @@ export function guard(o: { cwd: string; base: string; sha?: string; cfg: Pick<Co
   const g = o.cfg.guard;
   const fails: string[] = [];
   const warns: string[] = [];
-  const git = (args: string[]) => sh(['git', ...args], { cwd: o.cwd, timeoutMs: 120_000 });
+  // Repository attributes must not change what the guard sees: no textconv, no external diff, binary as text.
+  const git = (args: string[]) => sh(['git', '-c', 'core.quotePath=false', '-c', 'core.attributesFile=/dev/null', ...args], { cwd: o.cwd, timeoutMs: 120_000 });
+  const DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--no-renames'];
   const rules = g.forbid_added.map((r: ForbidRule) => ({ ...r, re: new RegExp(r.pattern), near: r.unless_near ? new RegExp(r.unless_near) : undefined }));
   const testOpen = g.test_region ? new RegExp(g.test_region) : undefined;
 
-  let names: string[];
-  let diff: string;
-  const untracked: string[] = [];
-  if (o.sha) {
-    names = git(['diff', '--name-only', `${o.base}...${o.sha}`]).out.split('\n').filter(Boolean);
-    diff = git(['diff', '--unified=0', '--no-color', '--no-ext-diff', `${o.base}...${o.sha}`]).out;
-  } else {
-    const mb = git(['merge-base', o.base, 'HEAD']).out.trim() || o.base;
-    names = git(['diff', '--name-only', mb]).out.split('\n').filter(Boolean);
-    diff = git(['diff', '--unified=0', '--no-color', '--no-ext-diff', mb]).out;
-    untracked.push(...git(['ls-files', '--others', '--exclude-standard']).out.split('\n').filter(Boolean));
-    names.push(...untracked);
+  // NUL-separated status and names: no quoting, renames as delete + add, so both paths are judged.
+  const range = o.sha ? [`${o.base}...${o.sha}`] : [git(['merge-base', o.base, 'HEAD']).out.trim() || o.base];
+  const status = git([...DIFF, '--name-status', '-z', ...range]).out.split('\0');
+  const names: string[] = [];
+  const added = new Set<string>();
+  for (let i = 0; i + 1 < status.length; i += 2) {
+    names.push(status[i + 1]);
+    if (status[i] === 'A') added.add(status[i + 1]);
   }
-  const added = new Set(o.sha ? git(['diff', '--name-only', '--diff-filter=A', `${o.base}...${o.sha}`]).out.split('\n').filter(Boolean) : untracked);
+  const untracked: string[] = [];
+  if (!o.sha) {
+    untracked.push(...git(['ls-files', '-z', '--others', '--exclude-standard']).out.split('\0').filter(Boolean));
+    for (const f of untracked) (names.push(f), added.add(f));
+  }
   for (const n of names) {
     if (globMatch(g.protected, n)) fails.push(`Edits protected path ${n}`);
     if (added.has(n) && globMatch(g.secrets, n)) fails.push(`Adds ${n}, which matches a secrets pattern; secrets never go in the repository`);
@@ -78,7 +80,7 @@ export function guard(o: { cwd: string; base: string; sha?: string; cfg: Pick<Co
   const post = (f: string) => {
     if (!cache.has(f)) {
       let text = '';
-      if (o.sha) text = git(['show', `${o.sha}:${f}`]).out;
+      if (o.sha) text = git(['cat-file', 'blob', `${o.sha}:${f}`]).out;
       else {
         try {
           text = readFileSync(join(o.cwd, f), 'utf8');
@@ -109,28 +111,32 @@ export function guard(o: { cwd: string; base: string; sha?: string; cfg: Pick<Co
     }
   };
 
-  let file = '';
-  let n = 0;
-  for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) {
-      file = line === '+++ /dev/null' ? '' : line.replace(/^\+\+\+ (b\/)?/, '');
-      continue;
-    }
-    if (line.startsWith('--- ')) continue;
-    const h = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
-    if (h) {
-      n = Number(h[1]);
-      continue;
-    }
-    if (!file) continue;
-    if (line.startsWith('+')) {
-      check(file, n, line.slice(1));
-      n++;
-      continue;
-    }
-    const removed = line.slice(1).trim();
-    if (line.startsWith('-') && removed && !/^(#|\/\/)/.test(removed) && globMatch(g.forbid_removed_lines_in, file)) {
-      warns.push(`${file}: removes \`${removed.slice(0, 120)}\`; make sure no check got looser`);
+  // One diff per file, parsed by hunk counts: a content line that looks like a header is still content.
+  for (const file of names.filter((n) => !untracked.includes(n))) {
+    const diff = git([...DIFF, '--unified=0', ...range, '--', file]).out.split('\n');
+    let i = diff.findIndex((l) => l.startsWith('@@'));
+    while (i >= 0 && i < diff.length) {
+      const h = diff[i].match(/^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
+      if (!h) {
+        i++;
+        continue;
+      }
+      let oldLeft = h[1] === undefined ? 1 : Number(h[1]);
+      let newLeft = h[3] === undefined ? 1 : Number(h[3]);
+      let n = Number(h[2]);
+      i++;
+      while ((oldLeft > 0 || newLeft > 0) && i < diff.length) {
+        const line = diff[i++];
+        if (line.startsWith('\\')) continue; // "\ No newline at end of file"
+        if (line.startsWith('-') && oldLeft > 0) {
+          oldLeft--;
+          const removed = line.slice(1).trim();
+          if (removed && !/^(#|\/\/)/.test(removed) && globMatch(g.forbid_removed_lines_in, file)) warns.push(`${file}: removes \`${removed.slice(0, 120)}\`; make sure no check got looser`);
+        } else if (line.startsWith('+') && newLeft > 0) {
+          newLeft--;
+          check(file, n++, line.slice(1));
+        }
+      }
     }
   }
   for (const f of untracked) post(f).forEach((l, i) => check(f, i + 1, l));

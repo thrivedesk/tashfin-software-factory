@@ -6,7 +6,8 @@
  *   stuck     write a stuck result
  *   plan      write plan.md and an awaiting-plan result
  *   tamper*   build as ready, then change what git trusts: commondir (tamper), the worktree's .git file
- *             (tamper-dotgit), config.worktree (tamper-config), gitdir as a symlink (tamper-symlink)
+ *             (tamper-dotgit), config.worktree (tamper-config), gitdir as a symlink (tamper-symlink),
+ *             the worktree's .git as a named pipe (tamper-fifo)
  */
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,6 +38,10 @@ if (mode === 'plan') {
   if (mode === 'tamper') writeFileSync(join(admin, 'commondir'), '/tmp/elsewhere\n');
   if (mode === 'tamper-dotgit') writeFileSync(join(cwd, '.git'), 'gitdir: /tmp/elsewhere\n');
   if (mode === 'tamper-config') writeFileSync(join(admin, 'config.worktree'), '[core]\n\thooksPath = /tmp/elsewhere\n');
+  if (mode === 'tamper-fifo') {
+    rmSync(join(cwd, '.git'));
+    Bun.spawnSync(['mkfifo', join(cwd, '.git')]);
+  }
   if (mode === 'tamper-symlink') {
     rmSync(join(admin, 'gitdir'));
     symlinkSync('/tmp/elsewhere', join(admin, 'gitdir'));

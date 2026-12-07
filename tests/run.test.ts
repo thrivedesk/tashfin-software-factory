@@ -108,10 +108,13 @@ describe('launcher', () => {
       expect(fs.readFileSync(join(admin, 'commondir'), 'utf8')).not.toContain('elsewhere');
       expect(fs.existsSync(join(admin, 'config.worktree'))).toBe(false);
     }
-    if (fs.existsSync(join(wt, '.git'))) expect(fs.readFileSync(join(wt, '.git'), 'utf8')).not.toContain('elsewhere');
+    if (fs.existsSync(join(wt, '.git'))) {
+      expect(fs.lstatSync(join(wt, '.git')).isFile()).toBe(true);
+      expect(fs.readFileSync(join(wt, '.git'), 'utf8')).not.toContain('elsewhere');
+    }
   };
 
-  for (const mode of ['tamper', 'tamper-dotgit', 'tamper-config', 'tamper-symlink']) {
+  for (const mode of ['tamper', 'tamper-dotgit', 'tamper-config', 'tamper-symlink', 'tamper-fifo']) {
     test(`sandbox: ${mode}: the session's change to what git trusts is put back, the run ends stuck, nothing lands`, async () => {
       const p = tamperProject(47180);
       process.env.FAKE_AGENT = mode;

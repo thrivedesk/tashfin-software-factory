@@ -122,6 +122,7 @@ export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string;
  */
 export type AdminFacts = { paths: string[]; state: string };
 const TRUSTED = ['commondir', 'gitdir', 'config.worktree'];
+const MAX_ADMIN_BYTES = 64 * 1024;
 function factsOf(paths: string[]): string {
   return JSON.stringify(
     paths.map((p) => {
@@ -133,6 +134,9 @@ function factsOf(paths: string[]): string {
       }
       if (st.isSymbolicLink()) return [p, 'symlink', readlinkSync(p)];
       if (st.isDirectory()) return [p, 'dir'];
+      // Only a small regular file is read: a pipe, socket or device would block the launcher, a huge file fill it.
+      // Anything else is recorded by kind and size, which differs from what git wrote, so it counts as a change.
+      if (!st.isFile() || st.size > MAX_ADMIN_BYTES) return [p, 'other', `${st.mode}:${st.size}`];
       return [p, 'file', readFileSync(p, 'utf8')];
     }),
   );

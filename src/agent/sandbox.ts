@@ -17,7 +17,8 @@
  * sandbox keeps the agent's code off the host and away from secrets; landing as a pull request keeps a person in the
  * loop (docs/sandbox.md).
  */
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, closeSync, constants, fstatSync, openSync, readSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { Config } from '../config/types.ts';
 import { machineDir, TOOL_ROOT } from '../core/paths.ts';
@@ -123,6 +124,19 @@ export function wrap(cfg: Config, args: string[], s: { cwd: string; run: string;
 export type AdminFacts = { paths: string[]; state: string };
 const TRUSTED = ['commondir', 'gitdir', 'config.worktree'];
 const MAX_ADMIN_BYTES = 64 * 1024;
+/** SHA-256 of a regular file, read in chunks through a descriptor that follows no link and never blocks on a pipe. */
+function sha256Of(p: string): string {
+  const fd = openSync(p, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    if (!fstatSync(fd).isFile()) return 'not-a-file';
+    const h = createHash('sha256');
+    const buf = Buffer.alloc(1 << 20);
+    for (let n; (n = readSync(fd, buf)) > 0; ) h.update(buf.subarray(0, n));
+    return h.digest('hex');
+  } finally {
+    closeSync(fd);
+  }
+}
 function factsOf(paths: string[]): string {
   return JSON.stringify(
     paths.map((p) => {
@@ -134,9 +148,10 @@ function factsOf(paths: string[]): string {
       }
       if (st.isSymbolicLink()) return [p, 'symlink', readlinkSync(p)];
       if (st.isDirectory()) return [p, 'dir'];
-      // Only a small regular file is read: a pipe, socket or device would block the launcher, a huge file fill it.
-      // Anything else is recorded by kind and size, which differs from what git wrote, so it counts as a change.
-      if (!st.isFile() || st.size > MAX_ADMIN_BYTES) return [p, 'other', `${st.mode}:${st.size}`];
+      // Only a small regular file is read whole. A large one is hashed in chunks; a pipe, socket or device is never
+      // read (it would block the launcher) and is recorded by its identity, so any change to it is seen.
+      if (!st.isFile()) return [p, 'other', `${st.mode}:${st.dev}:${st.ino}:${st.mtimeMs}`];
+      if (st.size > MAX_ADMIN_BYTES) return [p, 'large', sha256Of(p)];
       return [p, 'file', readFileSync(p, 'utf8')];
     }),
   );
@@ -151,6 +166,9 @@ export const adminChanged = (before: AdminFacts) => factsOf(before.paths) !== be
 /** Puts back what adminFacts recorded: each path removed first (a planted symlink is never followed), then rewritten. */
 export function restoreAdmin(before: AdminFacts) {
   for (const [p, kind, content] of JSON.parse(before.state) as [string, string, string?][]) {
+    // What was not a small file, a link or a folder before cannot be rewritten: leave it rather than delete it.
+    // The run ends with nothing landed either way.
+    if (kind === 'large' || kind === 'other') continue;
     rmSync(p, { recursive: true, force: true });
     if (kind === 'file') writeFileSync(p, content ?? '', { flag: 'wx' });
     else if (kind === 'symlink') symlinkSync(content!, p);

@@ -1,0 +1,6 @@
+# Every change is reviewed by the maintainer until there are more.
+* @shamsbd71
+
+# The trust boundary, the guard and the safety model need a second look (see CONTRIBUTING.md).
+/docs/safety-model.md @shamsbd71
+/docs/adr/ @shamsbd71

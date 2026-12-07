@@ -1,0 +1,59 @@
+# Draft example for milestone M1: a small Node/TypeScript service. See docs/design/configuration.md.
+version: 1
+
+project:
+  name: minimal
+  default_branch: main
+  rules: AGENTS.md
+
+preset: node
+
+plan:
+  tasks: plan/tasks.yaml
+  decisions: plan/decisions.md
+
+land:
+  mode: pr
+  commit: "{id}: {title}"
+
+flow:
+  mode: lean
+  fix_rounds: 3
+  review_rounds: 3
+  decide: owner
+
+review:
+  normal: [combined]
+  high: [code, tests, security]
+
+lanes:
+  max: 2
+  ports: { base: 9500, block: 10 }
+  env:
+    API_PORT: "{port.0}"
+    BASE_URL: "http://127.0.0.1:{port.0}"
+
+checks:
+  - name: lint
+    stage: 1
+    run: npm run lint
+    fast: true
+  - name: typecheck
+    stage: 1
+    run: npm run typecheck
+    fast: true
+  - name: unit tests
+    stage: 2
+    run: npm test
+    fast: true
+
+guard:
+  protected:
+    - tashfin.yaml
+    - tashfin/**
+    - .github/workflows/**
+  forbid_added:
+    - { pattern: "\\.(skip|only)\\(", in: ["**/*.test.ts"], reason: "skipped or focused test" }
+    - { pattern: "@ts-ignore|@ts-expect-error", reason: "silenced type check" }
+  secrets:
+    - ".env*"

@@ -1,0 +1,35 @@
+# Draft example plan for milestone M1. See docs/design/task-format.md.
+version: 1
+
+milestones:
+  - id: CORE
+    title: A service that answers
+    closer: CORE-02
+
+tasks:
+  - id: API-01
+    title: Health and readiness endpoints
+    milestone: CORE
+    deps: []
+    risk: normal
+    problem: |
+      Nothing tells the load balancer whether the service can answer.
+    outcome: |
+      GET /healthz answers 200 while the process runs; GET /readyz answers 200 only when its dependencies answer.
+    invariants:
+      - No other route is public.
+    acceptance:
+      - /readyz answers 503 within 1 s when a dependency is down.
+      - Tests cover both endpoints.
+    files: [src/health.ts, src/health.test.ts]
+
+  - id: CORE-02
+    title: "Journey: start the service and check it answers"
+    milestone: CORE
+    deps: [API-01]
+    problem: |
+      Nothing proves the built service starts and answers from the outside.
+    outcome: |
+      An end-to-end test starts the service and checks /healthz and /readyz.
+    acceptance:
+      - The end-to-end test passes on a clean checkout.

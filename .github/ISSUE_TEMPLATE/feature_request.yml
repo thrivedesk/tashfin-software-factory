@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose a new capability or a change to how the factory works.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today? Describe the problem before a solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Does it touch any of these?
+      description: Changes here need an architecture decision record.
+      options:
+        - label: The flow (plan, build, review, fix ladder)
+        - label: How landing is decided (the trust boundary)
+        - label: The guard
+        - label: The tashfin.yaml or task file format

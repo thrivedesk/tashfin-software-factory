@@ -1,0 +1,23 @@
+# dependencies and builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# local state and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.tashfin/
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# logs and coverage
+*.log
+coverage/

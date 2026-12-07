@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shamsbd71/tashfin-software-factory/schemas/tashfin.schema.json",
+  "title": "tashfin.yaml (draft)",
+  "description": "Per-project configuration. Draft for milestone M1; see docs/design/configuration.md.",
+  "type": "object",
+  "required": ["version", "project", "plan", "checks"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "project": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "default_branch": { "type": "string", "default": "main" },
+        "rules": { "type": "string", "description": "The rules file every agent reads first.", "default": "AGENTS.md" }
+      }
+    },
+    "preset": { "enum": ["rust", "node", "python", "none"], "default": "none" },
+    "plan": {
+      "type": "object",
+      "required": ["tasks"],
+      "additionalProperties": false,
+      "properties": {
+        "tasks": { "type": "string" },
+        "decisions": { "type": "string" }
+      }
+    },
+    "land": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["pr", "main", "none"], "default": "pr" },
+        "commit": { "type": "string", "default": "{id}: {title}" }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["lean", "thorough"], "default": "lean" },
+        "fix_rounds": { "type": "integer", "minimum": 1, "maximum": 10, "default": 3 },
+        "review_rounds": { "type": "integer", "minimum": 1, "maximum": 10, "default": 3 },
+        "plan_max_lines": { "type": "integer", "minimum": 1, "default": 15 },
+        "decide": { "enum": ["owner", "auto"], "default": "owner" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "normal": { "$ref": "#/$defs/lenses" },
+        "high": { "$ref": "#/$defs/lenses" },
+        "high_when": { "type": "array", "items": { "type": "string" }, "description": "Globs that make a task high-risk." }
+      }
+    },
+    "lanes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max": { "type": "integer", "minimum": 1, "default": 2 },
+        "ports": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "base": { "type": "integer", "minimum": 1024, "maximum": 65000 },
+            "block": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "skip": { "type": "array", "items": { "type": "integer" } }
+          }
+        },
+        "disk": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_free_gb": { "type": "number", "minimum": 0 },
+            "clean_below_gb": { "type": "number", "minimum": 0 },
+            "lane_max_gb": { "type": "number", "minimum": 0 }
+          }
+        },
+        "env": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "services": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "compose": { "type": "string" } }
+    },
+    "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+    "checks_extra": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+    "e2e": {
+      "type": "object",
+      "required": ["run"],
+      "additionalProperties": false,
+      "properties": {
+        "run": { "type": "string", "description": "Command; {specs} is replaced by the selected spec files." },
+        "map": { "type": "string" },
+        "full_every": { "type": "integer", "minimum": 1 },
+        "full_on_milestone_close": { "type": "boolean", "default": true },
+        "exclusive": { "type": "boolean", "default": true }
+      }
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protected": { "type": "array", "items": { "type": "string" } },
+        "forbid_added": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pattern", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "pattern": { "type": "string", "description": "A regular expression matched against added lines." },
+              "in": { "type": "array", "items": { "type": "string" } },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "forbid_removed_lines_in": { "type": "array", "items": { "type": "string" } },
+        "secrets": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "lenses": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" }
+    },
+    "check": {
+      "type": "object",
+      "required": ["name", "run"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "stage": { "type": "integer", "minimum": 0, "maximum": 9, "default": 1 },
+        "run": { "type": "string", "minLength": 1 },
+        "when": { "type": "array", "items": { "type": "string" }, "description": "Paths that must exist for the check to apply." },
+        "fast": { "type": "boolean", "default": false },
+        "cwd": { "type": "string" },
+        "timeout_s": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

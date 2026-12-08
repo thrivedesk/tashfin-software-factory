@@ -300,6 +300,10 @@ export function listChecks(cfg: Config, cwd = cfg.root, fast = false): string[] 
   return checkDefs(cfg, cwd).map((g) => {
     let why = 'applies';
     for (const p of g.when ?? []) if (!existsSync(join(cwd, p))) why = `not applicable: no ${p}`;
+    if (why === 'applies' && g.when_contains) {
+      const f = join(cwd, g.when_contains.file);
+      if (!existsSync(f) || !new RegExp(g.when_contains.pattern).test(readFileSync(f, 'utf8'))) why = `not applicable: ${g.when_contains.file} has no ${g.when_contains.pattern}`;
+    }
     if (why === 'applies' && fast && !g.fast) why = 'full runs only';
     return `${g.stage} ${g.name.padEnd(16)} ${why}`;
   });

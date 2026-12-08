@@ -104,6 +104,11 @@ describe('gate', () => {
     const p = project([{ name: 'a', run: 'true', when: ['nope'] }]);
     expect(listChecks(p.cfg)).toEqual(['0 guard            applies', '1 a                not applicable: no nope']);
   });
+
+  test('list honours when_contains, as the gate does', () => {
+    const p = project([{ name: 'build', run: 'true', when_contains: { file: 'README.md', pattern: 'build' } }]);
+    expect(listChecks(p.cfg)[1]).toBe('1 build            not applicable: README.md has no build');
+  });
 });
 
 test('noCache ignores a stamp in the checkout', async () => {

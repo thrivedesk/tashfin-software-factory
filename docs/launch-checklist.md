@@ -30,7 +30,9 @@ What must be true before this repository goes public. Items marked **owner** are
 ## Product
 
 - [ ] Milestones M1 to M4 exit criteria met ([ROADMAP.md](../ROADMAP.md)).
-- [ ] Quick start tried by someone who has not seen the project.
+- [ ] Quick start tried by someone who has not seen the project. Done by an agent session with no context on
+      2026-12-09 (installed from the tarball, landed the first task in about 2.5 minutes; findings fixed); a person
+      outside the project still to do it.
 - [ ] Safety model reviewed against the shipped defaults.
 - [ ] First release tagged, `CHANGELOG.md` updated.
 

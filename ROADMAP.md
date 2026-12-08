@@ -79,7 +79,15 @@ project whose three tasks landed with the real agent in about four minutes (abou
 [troubleshooting](docs/troubleshooting.md) and reading the dashboard; a test keeps every doc link, anchor and command
 honest. Each run records the agent's cost estimate. A full-history secret scan is clean.
 
-**Left:** the exit trial by a person who has not seen the project, and the owner's items on the launch checklist.
+**Exit trial (2026-12-09):** an agent session with no knowledge of the project, given only the release tarball,
+followed the README and the quick start, installed Tashfin and landed the tutorial's first task in about two and a
+half minutes (the run itself 73 s, about $0.46). Its findings were fixed the same day: the install command needs the
+tarball's absolute path, Bun's bin follows `BUN_INSTALL`, where `TASHFIN_HOME` puts state, the worktrees git lists,
+and files the README linked that the package did not ship. A trial by a person outside the project is still worth
+doing before M5.
+
+**Left:** the owner's items on the launch checklist (name, ported-code ownership, vendor terms, business model,
+contacts) and the repository settings (labels, branch protection, topics).
 
 ## M5: public release
 

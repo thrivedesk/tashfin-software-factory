@@ -74,6 +74,27 @@ export function resetWait(text: string, now = new Date()): number | undefined {
   return ms > 23 * 3600_000 ? 5 * 60_000 : ms;
 }
 
+/**
+ * What the agent CLI estimates the run's session cost, in US dollars, from <run>/session.jsonl: each call ends with a
+ * result line whose `total_cost_usd` is the session's running total (a resumed session carries it on), so the run's
+ * cost is the largest one. Undefined when no line carries it (another agent CLI, or no call finished).
+ */
+export function sessionCost(run: string): number | undefined {
+  const f = join(run, 'session.jsonl');
+  if (!existsSync(f)) return undefined;
+  let max: number | undefined;
+  for (const line of readFileSync(f, 'utf8').split('\n')) {
+    if (!line.includes('"total_cost_usd"')) continue;
+    try {
+      const d = JSON.parse(line);
+      if (d?.type === 'result' && typeof d.total_cost_usd === 'number' && Number.isFinite(d.total_cost_usd)) max = Math.max(max ?? 0, d.total_cost_usd);
+    } catch {
+      /* a partial line */
+    }
+  }
+  return max === undefined ? undefined : Math.round(max * 10_000) / 10_000;
+}
+
 export class SandboxTampered extends Error {}
 
 export type Session = { id: string; run: string; cwd: string; env: Record<string, string>; cfg: Config; log: (event: string, data?: Record<string, unknown>) => void; notify?: (msg: string) => void };

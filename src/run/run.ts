@@ -15,7 +15,7 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Config } from '../config/types.ts';
-import { buildAgents, drive as driveSession, runSettings, SandboxTampered, type Session } from '../agent/claude.ts';
+import { buildAgents, drive as driveSession, runSettings, SandboxTampered, sessionCost, type Session } from '../agent/claude.ts';
 import { adminChanged, adminFacts, hardenHostGit, restoreAdmin, wrap } from '../agent/sandbox.ts';
 import { readJson } from '../core/fsx.ts';
 import { baseRef, fetchBase, hasRemote, refExists } from '../core/git.ts';
@@ -86,7 +86,7 @@ export function runsStatus(state: string, id?: string): string[] {
     .map((r) => {
       const res = readJson(join(runsDir(state), r, 'result.json'));
       const fin = readJson(join(runsDir(state), r, 'final.json'));
-      return `${r.padEnd(34)} ${fin?.outcome ?? res?.status ?? 'running/unknown'}${fin?.minutes !== undefined ? ` · ${fin.minutes} min` : ''}${fin?.landed ? ` · ${fin.landed}` : ''}`;
+      return `${r.padEnd(34)} ${fin?.outcome ?? res?.status ?? 'running/unknown'}${fin?.minutes !== undefined ? ` · ${fin.minutes} min` : ''}${typeof fin?.cost_usd === 'number' ? ` · ~$${fin.cost_usd.toFixed(2)}` : ''}${fin?.landed ? ` · ${fin.landed}` : ''}`;
     });
 }
 
@@ -325,7 +325,8 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
       sh(['git', 'worktree', 'remove', '--force', wt], { cwd: cfg.root });
       sh(['git', 'branch', '-D', branch], { cwd: cfg.root });
     }
-    const fin: Final = { task: id, outcome, head, branch, run: RUN, minutes: Math.round((Date.now() - t0) / 60_000), agent: result, ...extra };
+    const cost = sessionCost(RUN);
+    const fin: Final = { task: id, outcome, head, branch, run: RUN, minutes: Math.round((Date.now() - t0) / 60_000), ...(cost !== undefined ? { cost_usd: cost } : {}), agent: result, ...extra };
     writeFileSync(join(RUN, 'final.json'), JSON.stringify(fin, null, 2));
     log('run.end', { outcome, minutes: fin.minutes, ...extra });
     notify(`${outcome}${extra.landed ? ` (${extra.landed})` : ''}`);

@@ -3,6 +3,7 @@
  * tashfin: one command for the factory. Run it from inside your project's checkout.
  *
  *   tashfin init [--preset rust|node|python|none] [--name <project>]
+ *   tashfin doctor                   is this machine and this project ready? exit 1 when something must be fixed
  *   tashfin plan check | status | next | brief <ID> | milestone [<ID>|next|clear]
  *   tashfin gate [--task <ID>] [--fast] [--skip a,b] [--no-e2e] [--only a,b] [--out f.json] [--no-cache] [--list]
  *   tashfin run <ID> [--land pr|main|none] [--guidance "…"] [--brief-file f] [--port n] [--force]
@@ -62,6 +63,13 @@ async function main(): Promise<number> {
     case '--version':
       console.log(JSON.parse(require('node:fs').readFileSync(join(TOOL_ROOT, 'package.json'), 'utf8')).version);
       return 0;
+
+    case 'doctor': {
+      const { doctor, doctorText } = await import('./doctor/doctor.ts');
+      const r = await doctor(process.cwd());
+      for (const l of doctorText(r.lines)) console.log(l);
+      return r.ok ? 0 : 1;
+    }
 
     case 'init': {
       const { init } = await import('./init/init.ts');

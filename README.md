@@ -11,6 +11,35 @@ worktree, ports and build cache, and one agent session that keeps its context fr
 last review round. A task lands on `main` (or as a pull request) only when the factory itself, not the agent, has
 re-run every check on the exact commit that lands and an independent reviewer has passed that commit.
 
+## Copy, paste, build
+
+Open Claude Code in an empty folder (or your repository), paste this, and fill in the three lines:
+
+```text
+Install Tashfin Software Factory and use it to build my product.
+
+1. Install the CLI (needs Bun 1.3+ and git): git clone https://github.com/shamsbd71/tashfin-software-factory.git
+   ~/tashfin-software-factory, then in that folder run bun install and bun link. Run tashfin doctor and fix what it
+   reports.
+2. Read ~/tashfin-software-factory/llms.txt, then follow the kickoff skill
+   (~/tashfin-software-factory/plugin/skills/kickoff/SKILL.md) in this folder. Its agents are in
+   ~/tashfin-software-factory/plugin/agents/: where it says to spawn one, spawn a subagent with that file's
+   instructions.
+
+What I want: <the product, who it is for, the problem it solves>
+Must be in the first release: <three to seven things>
+Constraints: <preferred stack, hosting, budget, deadline, things to avoid>
+
+Decisions I keep: money, legal, credentials, the brand name. Decide everything else as the product owner and CTO.
+Interview me, write the PRD and stop for my approval; then the architecture, tashfin.yaml and the build plan, and
+stop for my approval again. Then get the checks green, run tashfin start and give me the dashboard link.
+```
+
+Already have a plan (a spec, a superpowers plan, an issue list)? Replace step 2 and the lines after it with:
+*"Follow ~/tashfin-software-factory/plugin/skills/operate/SKILL.md to build the plan in `<path>`."* With the
+[plugin](#start-with-one-prompt) installed, Claude finds the skills and agents itself. Want to see it work
+first? The [quick start](docs/quick-start.md) lands a tutorial task in a few minutes.
+
 > **Status: pre-alpha, private.** The core is extracted and runs on macOS and Linux (milestones M1 and M2): the
 > `tashfin` CLI, the queue, the launcher, the checks, the dashboard and the plugin's agents. Now: install, quick start
 > and the how-to docs (M4). See [ROADMAP.md](ROADMAP.md). Not yet on npm: install the release tarball or run it from a
@@ -23,6 +52,7 @@ agent; [the tutorial](docs/tutorial.md) builds a whole small plan.
 
 ## Contents
 
+- [Copy, paste, build](#copy-paste-build)
 - [The problem](#the-problem)
 - [What Tashfin does about it](#what-tashfin-does-about-it)
 - [How it works](#how-it-works)

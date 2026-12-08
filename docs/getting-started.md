@@ -6,8 +6,8 @@ writes the product and engineering docs, the CTO writes the build plan and `tash
 queue starts building.
 
 > Status: pre-alpha. Both halves run: the planning half with the plugin's agents and kickoff skill in
-> [`plugin/`](../plugin/), the build half with the `tashfin` CLI. The CLI is not on npm yet: install it from a checkout.
-> See [ROADMAP.md](../ROADMAP.md).
+> [`plugin/`](../plugin/), the build half with the `tashfin` CLI. New to Tashfin? Do the [quick start](quick-start.md)
+> first: it installs everything and lands a task in about ten minutes.
 
 ## 1. Install
 
@@ -16,10 +16,9 @@ queue starts building.
 /plugin marketplace add shamsbd71/tashfin-software-factory
 /plugin install tashfin@tashfin
 
-# the CLI the queue runs on (Bun 1.3 or later; from a checkout until it is published)
-git clone git@github.com:shamsbd71/tashfin-software-factory.git
-cd tashfin-software-factory && bun install && bun link
-tashfin --version
+# the CLI the queue runs on (Bun 1.3 or later): the release tarball, or a checkout (bun install && bun link)
+bun add -g ./tashfin-<version>.tgz
+tashfin doctor                 # what is missing on this machine, and how to fix it
 ```
 
 Already have a plan (a superpowers plan, a spec, an issue list)? Skip the kickoff: ask Claude to "use Tashfin to

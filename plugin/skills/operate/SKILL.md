@@ -15,7 +15,11 @@ Reference for every command, file and exit code: `docs/agents/README.md` in the 
 ## 0. Preconditions
 
 - A git repository with a clean working tree on the default branch. Commit or stash what is there, with the owner's OK.
-- `tashfin --version` answers. If not: the owner installs it from a checkout (`bun install && bun link` in it).
+- `tashfin --version` answers. If not: the owner installs it (`bun add -g` of the release tarball, or
+  `bun install && bun link` in a checkout; `docs/quick-start.md`).
+- `tashfin doctor` has no `fail` line. Each failure names its fix; the ones that need the owner (installing Claude
+  Code or the GitHub CLI, signing in) you ask for, the rest (for example `land.mode` for a repository with no remote)
+  you fix.
 - No `tashfin.yaml` yet: run `tashfin init`. It detects the stack, writes `tashfin.yaml`, `plan/tasks.yaml`,
   `plan/decisions.md`, `AGENTS.md` and `tashfin/prompts/tashfin.md` where missing, and never overwrites.
 

@@ -11,10 +11,13 @@ worktree, ports and build cache, and one agent session that keeps its context fr
 last review round. A task lands on `main` (or as a pull request) only when the factory itself, not the agent, has
 re-run every check on the exact commit that lands and an independent reviewer has passed that commit.
 
-> **Status: pre-alpha, private.** The core is extracted (milestone M1): the `tashfin` CLI, the queue, the launcher,
-> the checks, the dashboard and the plugin's agents run from this repository, and the first project runs on them with
-> only its own config. Next: Linux and a factory CI (M2), then a new project built end to end on it (M3). See
-> [ROADMAP.md](ROADMAP.md). Not yet on npm: run it from a checkout (`bun link` puts `tashfin` on your path).
+> **Status: pre-alpha, private.** The core is extracted and runs on macOS and Linux (milestones M1 and M2): the
+> `tashfin` CLI, the queue, the launcher, the checks, the dashboard and the plugin's agents. Now: install, quick start
+> and the how-to docs (M4). See [ROADMAP.md](ROADMAP.md). Not yet on npm: install the release tarball or run it from a
+> checkout.
+
+**New here?** The [quick start](docs/quick-start.md) takes about ten minutes and ends with a task landed by an
+agent; [the tutorial](docs/tutorial.md) builds a whole small plan.
 
 ---
 
@@ -155,9 +158,10 @@ exists. There are prompts for an existing codebase and for adding work to a runn
 /plugin marketplace add shamsbd71/tashfin-software-factory
 /plugin install tashfin@tashfin
 
-# the CLI the queue runs on (from a checkout until it is published)
-git clone git@github.com:shamsbd71/tashfin-software-factory.git && cd tashfin-software-factory && bun install && bun link
+# the CLI the queue runs on (Bun 1.3+): the release tarball, or a checkout with bun install && bun link
+bun add -g ./tashfin-<version>.tgz
 cd <your project> && tashfin init
+tashfin doctor             # the machine and the project are ready, or what to fix
 tashfin queue --dry        # what runs first
 tashfin start              # the queue and the dashboard, http://127.0.0.1:7777
 tashfin status             # one line: what it is doing, what needs you
@@ -242,7 +246,7 @@ plugin/                the Claude Code plugin: the kickoff skill and the agents 
 src/                   the CLI and core: init, plan, queue, run, gate, guard, rules, lanes, e2e, dashboard
 presets/               default checks per stack: Rust, Node/TypeScript, Python
 schemas/               JSON Schemas for tashfin.yaml and the task file
-examples/              sample project configs: a small Node service, a Rust + React app
+examples/              the tutorial project and sample configs: a small Node service, a Rust + React app, the sandbox
 tests/                 tests of the factory itself
 .github/               issue and pull request templates, code owners
 ```
@@ -260,9 +264,9 @@ pull request when the project has a remote, protected paths on, secrets files ne
 |---|---|
 | **M0** | Docs, design and repository layout (done) |
 | **M1** | Extract the core; the CLI; the plugin's builder, reviewer and investigator; one config file; Node/TypeScript, Rust and Python presets (done) |
-| **M2** | Linux support, Docker optional, a test suite for the factory itself |
-| **M3** | Proof: a new project built end to end on the extracted core, with no project code in it (the pre-extraction version already built two) |
-| **M4** | Install, quick start, docs site; the launch checklist done |
+| **M2** | Linux support, Docker optional, a test suite for the factory itself (done) |
+| **M3** | Proof: a new project built end to end on the extracted core (set aside: the products already built with Tashfin are the proof) |
+| **M4** | Install, quick start, tutorial, how-to docs; the launch checklist done (in progress) |
 | **M5** | Public release |
 
 Details and exit criteria: [ROADMAP.md](ROADMAP.md).

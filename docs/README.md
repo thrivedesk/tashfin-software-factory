@@ -2,9 +2,19 @@
 
 ## Start
 
+- [Quick start](quick-start.md): install, check your machine, land a first task in about ten minutes.
+- [Tutorial: build textkit](tutorial.md): a small plan from the first task to "Completed", step by step.
 - [Getting started: one prompt](getting-started.md): the kickoff prompts and what happens after them.
 - [Walkthrough: from a plan to "Completed"](walkthrough.md): you have a plan; Claude builds it with Tashfin while you
   watch the dashboard.
+
+## Use it
+
+- [Writing good tasks](writing-tasks.md): tasks an agent can finish the first time, with good and bad examples.
+- [Configuring checks](configuring-checks.md): presets, your own checks, full and quick runs, the guard, lane ports.
+- [Reading the dashboard](dashboard.md#reading-it): what each state means and when to act.
+- [Costs and usage limits](costs-and-usage-limits.md): what a task costs, what drives it, how limits are waited out.
+- [Troubleshooting](troubleshooting.md): what you see, why, and the command that fixes it.
 
 ## For agents
 

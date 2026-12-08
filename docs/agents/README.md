@@ -12,6 +12,8 @@ Run every command from inside the project's git checkout.
 | Command | Does | Exit |
 |---|---|---|
 | `tashfin init [--preset rust\|node\|python\|none] [--name n]` | writes `tashfin.yaml`, `plan/tasks.yaml`, `plan/decisions.md`, `AGENTS.md`, `tashfin/prompts/tashfin.md` where missing; never overwrites; prints `wrote`/`kept` per file | 0 |
+| `tashfin init --example <tutorial\|minimal\|rust-react\|sandbox>` | copies an example into the project file by file, keeping files already there; `tutorial` is a whole small project ([tutorial](../tutorial.md)) | 0, 1 unknown name |
+| `tashfin doctor` | one line per probe (`ok`, `warn`, `fail`) with the fix under each failure: Bun, git, the agent CLI; inside a project `tashfin.yaml`, the plan, the default branch, landing (`gh` signed in for `pr`), the container runtime when needed, disk | 0 nothing fails, 1 something must be fixed |
 | `tashfin plan check` | validates the plan against `schemas/tasks.schema.json`: ids, deps, cycles, milestones | 0 valid, 1 problems listed |
 | `tashfin plan status` | milestones in order, each task `[x]` landed, `[>]` ready, `[ ]` waiting, `[-]` deferred | 0 |
 | `tashfin plan next` | the next ready task | 0 |
@@ -20,7 +22,7 @@ Run every command from inside the project's git checkout.
 | `tashfin gate --list [--fast]` | which checks apply now, and why the others don't | 0 |
 | `tashfin gate [--fast] [--only a,b]` | runs the checks; prints a JSON result | 0 green, 1 red |
 | `tashfin run <ID> [--land pr\|main] [--guidance "…"]` | builds one task now, in the foreground | 0 landed (or waiting for an approval), 1 otherwise |
-| `tashfin runs [<ID>]` | one line per run: directory, outcome, minutes, where it landed | 0 |
+| `tashfin runs [<ID>]` | one line per run: directory, outcome, minutes, the agent's cost estimate (`~$0.63`), where it landed | 0 |
 | `tashfin start [--port 7777] [--lanes n] [--only A,B]` | the queue and the dashboard in the background; prints the link | 0 started (or already finished), 1 did not start (its output is printed) |
 | `tashfin status [--json]` | one line: headline, landed count, what each lane builds, what needs the owner | 0 completed, 10 running, 11 finished with tasks needing the owner, 12 stopped |
 | `tashfin wait [--timeout min]` | blocks until the build stops running; prints a line on each change | as `status` |
@@ -57,7 +59,7 @@ A run directory:
 
 | File | What |
 |---|---|
-| `final.json` | `outcome` (`landed`, `refused`, `stuck`, `blocked`, `awaiting-plan`, `awaiting-approval`), `reason`, `head`, `branch`, `landed`, `minutes` |
+| `final.json` | `outcome` (`landed`, `refused`, `stuck`, `blocked`, `awaiting-plan`, `awaiting-approval`), `reason`, `head`, `branch`, `landed`, `minutes`, `cost_usd` (the agent CLI's estimate, when it reports one) |
 | `result.json` | what the builder declared: `status` and `reason` |
 | `report.md` | the builder's account of the task |
 | `contract.md`, `plan.md`, `implementation.md` | what it agreed to build, its plan, what it did per round |

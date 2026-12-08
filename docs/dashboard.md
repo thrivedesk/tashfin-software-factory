@@ -39,6 +39,27 @@ runs the [watchdog](how-it-works.md#stalls-and-sleep) that restarts a stalled qu
 | **Recent** | the latest events: started, landed, retried, stuck, waited |
 | **All tasks** | every task grouped by milestone, with its status |
 
+## Reading it
+
+The pill in the header is the one thing to look at; its colour says whether you need to.
+
+| Pill | Means | Do |
+|---|---|---|
+| ● **Working** (green) | at least one lane is busy and writing; `· 2 warnings` names health checks worth a look | nothing |
+| ● **Completed · all N tasks landed** (green, with a banner) | every task of the plan is on the base branch | review what landed; add more to the plan |
+| ● **Finished · N of M landed, K need you** (amber) | the queue stopped with tasks it could not land | open each one under **Recent** or `tashfin runs <ID>`; [troubleshooting](troubleshooting.md#a-task-that-did-not-land) |
+| ● **Paused**, **Between tasks**, or a lane's state (amber) | nothing is building right now: your pause, or the reason new starts wait (disk, a usage limit, the end-to-end lock) | resume, or wait; the reason is in **Is it really working?** |
+| ● **No activity — may be stuck (TASK)** or another red line (red) | a lane wrote nothing for 45 minutes with no check running, a command hangs, or a launcher is gone | open that lane; the watchdog restarts a dead queue on its own, a hung task you can `tashfin stop` and `tashfin start` again |
+| ● **Queue stopped** (red) | no queue process | `tashfin start` |
+
+In a lane, the six steps tell you where a task is: **plan** (it wrote its plan and contract), **build**, **checks**
+(its own gate runs), **review** (the reviewer's rounds; findings and fixes are counted under it), **final check**
+(Tashfin's own gate on the last commit) and **land**. A task that loops between review and checks is fixing findings;
+the round count shows how many of `flow.review_rounds` it used.
+
+`tashfin status` prints the same headline in the terminal, and its exit code tells a script the state: 0 completed,
+10 running, 11 finished with tasks needing you, 12 stopped.
+
 ## Reports (`/reports`)
 
 Across every finished run:

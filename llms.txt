@@ -6,6 +6,8 @@
 
 Agents driving Tashfin for a person start here:
 
+- [Quick start](docs/quick-start.md): install, `tashfin doctor`, land a first task. [Tutorial](docs/tutorial.md): a whole small plan.
+
 - [Reference for agents](docs/agents/README.md): every command, its output and exit code; where every file is; what each outcome means and what to do.
 - [Operate skill](plugin/skills/operate/SKILL.md): build a project from an existing plan (a superpowers plan, a spec, an issue list): convert it, check it, start, wait, report.
 - [Kickoff skill](plugin/skills/kickoff/SKILL.md): a project with no plan yet: interview, product and engineering docs, plan, config.
@@ -15,7 +17,12 @@ Formats:
 
 - [Task format](docs/design/task-format.md) and [schemas/tasks.schema.json](schemas/tasks.schema.json)
 - [Configuration](docs/design/configuration.md) and [schemas/tashfin.schema.json](schemas/tashfin.schema.json)
-- [Examples](examples/README.md)
+- [Examples](examples/README.md); `tashfin init --example tutorial` copies the tutorial project
+
+How-to:
+
+- [Writing good tasks](docs/writing-tasks.md), [configuring checks](docs/configuring-checks.md)
+- [Costs and usage limits](docs/costs-and-usage-limits.md), [troubleshooting](docs/troubleshooting.md)
 
 Background:
 

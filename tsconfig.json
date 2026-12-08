@@ -9,8 +9,17 @@
     "noUncheckedIndexedAccess": false,
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
-    "types": ["bun"],
-    "lib": ["ESNext"]
+    "types": [
+      "bun"
+    ],
+    "lib": [
+      "ESNext"
+    ]
   },
-  "include": ["src", "presets", "tests"]
+  "include": [
+    "src",
+    "presets",
+    "tests",
+    "scripts"
+  ]
 }

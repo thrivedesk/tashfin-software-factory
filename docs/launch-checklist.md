@@ -24,8 +24,10 @@ What must be true before this repository goes public. Items marked **owner** are
 - [ ] Private vulnerability reporting turned on; branch protection on `main`; required checks set.
 - [ ] Issue labels created (`bug`, `enhancement`, `docs`, `good first issue`, `help wanted`, `question`, `security`).
 - [ ] Topics and description set; social preview image.
-- [ ] CI green (type check, tests on macOS and Linux, docs link and command check in the tests). The `release`
-      workflow builds the tarball on a version tag.
+- [ ] CI green (type check, tests on macOS and Linux, docs link and command check in the tests). While private,
+      GitHub Actions are paused (manual only) and CI runs locally (`bun run ci` on macOS and Linux, `bun run
+      release`); when the repository goes public, put the push, pull request and tag triggers back in
+      `.github/workflows/` and get both systems green there.
 
 ## Product
 

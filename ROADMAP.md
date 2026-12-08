@@ -70,7 +70,8 @@ set it aside: the factory has already built several complete products, which is 
 **Exit:** someone outside the project installs it and lands a task by following the docs alone.
 
 **Done so far:** the package installs with `bun add -g` from its packed tarball (a test installs it and runs it from
-there), and a `release` workflow attaches the tarball to a GitHub release on a version tag. A single binary is left
+there), and a `release` workflow attaches the tarball to a GitHub release on a version tag (paused with CI while the
+repository is private: `bun run ci` and `bun run release` run the same steps locally). A single binary is left
 for later: Tashfin needs Bun at run time anyway (the queue, presets and checks run on it). `tashfin doctor` checks the
 machine and the project and names the fix for each failure. `tashfin init --example tutorial` copies a tiny Bun
 project whose three tasks landed with the real agent in about four minutes (about $1.50 at API prices). New pages:

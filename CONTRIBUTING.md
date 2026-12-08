@@ -44,8 +44,13 @@ cd tashfin-software-factory
 bun install
 bunx tsc --noEmit        # types
 bun test                 # the factory's own tests (a fake agent; no network, no usage)
+bun run ci               # both, from a frozen install: what CI runs
 bun src/cli.ts --help    # the CLI from your checkout
 ```
+
+While the repository is private, GitHub Actions are paused (both workflows run only when started by hand): run
+`bun run ci` on macOS and on Linux before pushing. A release is cut locally: tag `v<version>`, then
+`bun run release` (local CI and the tarball in `dist/`) and `bun run release --publish` (the GitHub release).
 
 The suites are listed in [tests/README.md](tests/README.md). A run against a real agent session spends usage and is
 done by hand on a scratch copy of an example.

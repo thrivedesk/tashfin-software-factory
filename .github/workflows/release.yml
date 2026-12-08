@@ -2,9 +2,11 @@ name: release
 
 # Pushing a tag v<version> (the version in package.json) runs the checks, packs the CLI and attaches the tarball to a
 # GitHub release. Install it with: bun add -g ./tashfin-<version>.tgz. Nothing is published to a package registry.
+# Paused while the repository is private (Actions minutes): runs only when started by hand. Use `bun run release`
+# instead. When the repository goes public, put back:
+#   push: { tags: ['v*'] }
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write

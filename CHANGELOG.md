@@ -35,7 +35,8 @@ All notable changes to this project are written here. The format follows
   `tashfin init --example <name>` and the tutorial project; each run's cost estimate in `final.json` and
   `tashfin runs`; the quick start, the tutorial and how-to pages (writing tasks, configuring checks, reading the
   dashboard, costs and usage limits, troubleshooting) with a test that checks every doc link and command; a release
-  workflow that attaches the tarball to a GitHub release on a version tag.
+  workflow that attaches the tarball to a GitHub release on a version tag; `bun run ci` and `bun run release`, the
+  same steps run locally, while GitHub Actions are paused for the private repository.
 - Presets for Rust, Node/TypeScript and Python; the `rust-react` example; the builder, reviewer and investigator
   agents with project prompt files and extra lenses; tests for every module on temporary repositories with a fake
   agent.

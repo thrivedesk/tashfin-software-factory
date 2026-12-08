@@ -45,7 +45,7 @@ describe('install', () => {
     expect(check.out, check.err).toContain('valid');
 
     // Installed, the CLI runs from the package, not from this checkout.
-    const installed = realpathSync(sh(['bash', '-c', 'command -v tashfin'], { env }).out.trim());
+    const installed = realpathSync(Bun.which('tashfin', { PATH: env.PATH }) ?? 'tashfin not on PATH');
     expect(installed.startsWith(realpathSync(TOOL_ROOT))).toBe(false);
     expect(installed.startsWith(realpathSync(home))).toBe(true);
   }, 300_000);

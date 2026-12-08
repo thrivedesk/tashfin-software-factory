@@ -286,13 +286,13 @@ function printOutcome(fin: { task: string; outcome: string; run: string; landed?
   console.log(`Run: ${fin.run}`);
 }
 
+/** Exits once stdout has been flushed: a pipe reader (an agent parsing `status --json`) must get the whole output. */
+const exitAfterFlush = (code: number) => process.stdout.write('', () => process.exit(code));
+
 if (import.meta.main) {
-  main().then(
-    (code) => process.exit(code),
-    (e) => {
-      console.error(`tashfin: ${(e as Error).message}`);
-      process.exit(1);
-    },
-  );
+  main().then(exitAfterFlush, (e) => {
+    console.error(`tashfin: ${(e as Error).message}`);
+    exitAfterFlush(1);
+  });
 }
 

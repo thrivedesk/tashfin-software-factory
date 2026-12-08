@@ -26,7 +26,11 @@ describe('tashfin start → status → completed', () => {
     let last: any;
     for (let i = 0; i < 120; i++) {
       const r = cli('status', '--json');
-      last = JSON.parse(r.out);
+      try {
+        last = JSON.parse(r.out);
+      } catch {
+        throw new Error(`status --json printed no JSON (exit ${r.code}): ${r.out.slice(0, 300)} | ${r.err.slice(0, 1500)}`);
+      }
       if (last.state === 'completed') {
         expect(r.code).toBe(0);
         break;

@@ -16,8 +16,12 @@ Then find what you see below. Each section says why it happens and what to run.
 Bun's global bin is not on your `PATH`. Add it to your shell's profile and open a new terminal:
 
 ```bash
-export PATH="$HOME/.bun/bin:$PATH"
+export PATH="${BUN_INSTALL:-$HOME/.bun}/bin:$PATH"
 ```
+
+### `bun add -g` says `ENOENT extracting tarball`
+
+Bun resolves a relative tarball path from somewhere else. Give it the full path: `bun add -g "$PWD/tashfin-<version>.tgz"`.
 
 ### `… is not inside a git repository`
 
@@ -137,7 +141,7 @@ brings the queue back; it adopts tasks still running and records the ones that f
 
 ```bash
 tashfin stop --all
-rm -r ~/.tashfin/projects/<project>     # runs, worktrees, the queue's records
+rm -r ~/.tashfin/projects/<project>     # runs, worktrees, the queue's records ($TASHFIN_HOME if you set it)
 git worktree prune                      # in your repository: forget the removed worktrees
 ```
 

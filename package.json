@@ -29,6 +29,13 @@
     "LICENSE",
     "CHANGELOG.md",
     "llms.txt",
+    ".claude-plugin",
+    "ROADMAP.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
+    "SUPPORT.md",
+    "GOVERNANCE.md",
     "!docs/superpowers"
   ],
   "engines": {

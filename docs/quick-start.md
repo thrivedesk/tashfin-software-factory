@@ -17,8 +17,8 @@ macOS or Linux. On Windows, use WSL.
 ## 1. Install
 
 ```bash
-# from a release: download tashfin-<version>.tgz from the repository's Releases page, then
-bun add -g ./tashfin-<version>.tgz
+# from a release tarball (the Releases page, or a copy someone gave you): give Bun its absolute path
+bun add -g "$PWD/tashfin-<version>.tgz"
 
 # or from a checkout
 git clone https://github.com/shamsbd71/tashfin-software-factory.git
@@ -27,7 +27,9 @@ cd tashfin-software-factory && bun install && bun link
 tashfin --version
 ```
 
-If `tashfin` is not found after `bun add -g`, add Bun's global bin to your `PATH`: `export PATH="$HOME/.bun/bin:$PATH"`.
+Bun needs the tarball's full path: `bun add -g ./tashfin-<version>.tgz` fails with "ENOENT extracting tarball". If
+`tashfin` is not found afterwards, add Bun's global bin to your `PATH`:
+`export PATH="${BUN_INSTALL:-$HOME/.bun}/bin:$PATH"`.
 
 The Claude Code plugin (the kickoff, the planning team and the `operate` skill) is optional but makes Claude drive
 Tashfin for you:
@@ -36,6 +38,13 @@ Tashfin for you:
 /plugin marketplace add shamsbd71/tashfin-software-factory
 /plugin install tashfin@tashfin
 ```
+
+From a tarball, point the marketplace at the unpacked package instead (it holds the plugin in `plugin/`):
+`tar xzf tashfin-<version>.tgz`, then `/plugin marketplace add /full/path/to/package`.
+
+Tashfin keeps each project's state (runs, worktrees, the queue) in `~/.tashfin/projects/<project>/`, and the
+machine's locks and port claims in `~/.tashfin/machine/`. `TASHFIN_HOME` replaces the project's folder (one
+`TASHFIN_HOME` per project), `TASHFIN_MACHINE_DIR` the machine's. The paths in these pages are the defaults.
 
 ## 2. Check your machine
 
@@ -67,7 +76,7 @@ Two minutes later:
 
 ```text
 TEXT-01: landed (main @ 1d49d55 (local, no remote))
-Run: ~/.tashfin/projects/textkit/runs/TEXT-01_2026-12-08T19-19-23
+Run: /home/you/.tashfin/projects/textkit/runs/TEXT-01_2026-12-08T19-19-23
 ```
 
 An agent read the task, wrote `slugify` and its tests, ran the checks, had a second agent review it, and Tashfin ran

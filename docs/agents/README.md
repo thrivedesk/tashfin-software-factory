@@ -42,7 +42,7 @@ Run every command from inside the project's git checkout.
 
 ## Where things are
 
-State lives outside the repository: `~/.tashfin/projects/<project name>/` (`TASHFIN_HOME` overrides it).
+State lives outside the repository: `~/.tashfin/projects/<project name>/`. `TASHFIN_HOME` replaces that whole folder (so use one per project); machine-wide locks and port claims are in `~/.tashfin/machine/` (`TASHFIN_MACHINE_DIR` replaces it). Git registers the task worktrees and the `land` worktree kept there (`git worktree list`).
 
 | Path | What |
 |---|---|

@@ -27,7 +27,8 @@ git add -A && git commit -m "Start the tutorial"
 | `src/index.ts`, `tests/index.test.ts`, `package.json` | the starting code: one test, green |
 
 Tashfin builds only on top of commits, which is why you commit first. Its own state (runs, worktrees, the queue) goes
-in `~/.tashfin/projects/textkit/`, never in your repository.
+in `~/.tashfin/projects/textkit/` (or `$TASHFIN_HOME`), never in your working files. Git does register the worktrees
+Tashfin checks out there: `git worktree list` shows them, including one named `land` that it lands through.
 
 ## 2. Look before you build
 
@@ -75,6 +76,8 @@ tashfin gate --list     # guard (built in) and tests
 tashfin gate            # run them on main now: green
 ```
 
+`tashfin gate` prints a line per check and `GREEN` or `RED`, then the whole result as JSON for tools and agents.
+
 A task only lands when the gate is green on its commit, so the gate must be green on `main` before you build.
 
 ## 3. Build one task
@@ -87,10 +90,10 @@ It prints a line per event as it goes (JSON, for scripts and the dashboard) and 
 
 ```text
 TEXT-01: landed (main @ 1d49d55 (local, no remote))
-Run: ~/.tashfin/projects/textkit/runs/TEXT-01_2026-12-08T19-19-23
+Run: /home/you/.tashfin/projects/textkit/runs/TEXT-01_2026-12-08T19-19-23
 ```
 
-What happened in those two minutes:
+What happened in those one or two minutes (the first half-minute prints little: the agent is reading):
 
 1. Tashfin made a branch `feat/text-01` in a worktree of its own (your checkout is untouched) and started one Claude
    Code session with the brief.
@@ -205,7 +208,8 @@ How to write tasks that land the first time: [writing tasks](writing-tasks.md).
 
 ```bash
 tashfin stop --all                     # the queue and the dashboard, if still running
-rm -r ~/.tashfin/projects/textkit      # the runs and worktrees (your repository keeps its commits)
+rm -r ~/.tashfin/projects/textkit      # the runs and worktrees, or $TASHFIN_HOME (your repository keeps its commits)
+git worktree prune                    # forget the worktrees you just removed
 ```
 
 ## Next

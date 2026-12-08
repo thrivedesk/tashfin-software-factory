@@ -159,7 +159,7 @@ exists. There are prompts for an existing codebase and for adding work to a runn
 /plugin install tashfin@tashfin
 
 # the CLI the queue runs on (Bun 1.3+): the release tarball, or a checkout with bun install && bun link
-bun add -g ./tashfin-<version>.tgz
+bun add -g "$PWD/tashfin-<version>.tgz"
 cd <your project> && tashfin init
 tashfin doctor             # the machine and the project are ready, or what to fix
 tashfin queue --dry        # what runs first
@@ -227,6 +227,9 @@ Configuration is one file, `tashfin.yaml`, plus a `tashfin/` folder, written by 
 [docs/design/task-format.md](docs/design/task-format.md); a full example: [examples/rust-react/](examples/rust-react/).
 
 ## Repository layout
+
+The repository. The release tarball ships the parts a user needs: `src/`, `presets/`, `plugin/`, `.claude-plugin/`,
+`schemas/`, `examples/`, `docs/` and the top-level documents.
 
 ```
 README.md              this file

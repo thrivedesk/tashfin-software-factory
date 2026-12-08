@@ -3,9 +3,10 @@
  * for its stack, an empty plan, a decisions file, and the tashfin/ folder for the project's prompts and rules. The
  * kickoff skill does the same with the planning team, starting from the owner's goal.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
 import { hasRemote } from '../core/git.ts';
+import { TOOL_ROOT } from '../core/paths.ts';
 
 const PRESETS = ['rust', 'node', 'python', 'none'];
 
@@ -113,7 +114,41 @@ const PROMPT = `<!-- Project instructions appended to the builder's prompt: the 
 follow. Keep it short; the rules file (AGENTS.md) holds the rules. -->
 `;
 
-export function init(root: string, o: { preset?: string; name?: string } = {}): string[] {
+const EXAMPLES = join(TOOL_ROOT, 'examples');
+
+/** The examples `init --example` can copy: every folder of examples/. */
+export const exampleNames = () => readdirSync(EXAMPLES, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+
+const filesUnder = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? filesUnder(join(dir, d.name)) : [join(dir, d.name)]));
+
+/** Copies an example into the project, file by file; files already there are kept. */
+function copyExample(root: string, name: string): string[] {
+  const names = exampleNames();
+  if (!names.includes(name)) throw new Error(`--example must be one of ${names.join(', ')}`);
+  const src = join(EXAMPLES, name);
+  const out: string[] = [];
+  for (const file of filesUnder(src).sort()) {
+    const rel = relative(src, file);
+    const dst = join(root, rel);
+    if (existsSync(dst)) {
+      out.push(`kept    ${rel} (already there)`);
+      continue;
+    }
+    mkdirSync(dirname(dst), { recursive: true });
+    copyFileSync(file, dst);
+    out.push(`wrote   ${rel}`);
+  }
+  const next =
+    name === 'tutorial'
+      ? 'Next: git add -A && git commit -m "Start the tutorial", then tashfin doctor and tashfin plan status (docs/tutorial.md).'
+      : 'Next: read what it wrote, adapt it to your project, then tashfin doctor and tashfin plan check.';
+  out.push('', `Example: ${name}. ${next}`);
+  return out;
+}
+
+export function init(root: string, o: { preset?: string; name?: string; example?: string } = {}): string[] {
+  if (o.example) return copyExample(root, o.example);
   const preset = o.preset ?? detectPreset(root);
   if (!PRESETS.includes(preset)) throw new Error(`--preset must be one of ${PRESETS.join(', ')}`);
   const name = slug(o.name ?? basename(root));

@@ -1,0 +1,56 @@
+# The tutorial's plan: three small tasks in one milestone. Format: docs/writing-tasks.md.
+version: 1
+
+milestones:
+  - id: TEXT
+    title: A text helper you can run
+    closer: TEXT-03
+
+tasks:
+  - id: TEXT-01
+    title: Turn a title into a URL slug
+    milestone: TEXT
+    deps: []
+    problem: |
+      There is no way to turn a title into the short lowercase form used in web addresses.
+    outcome: |
+      `slugify(text: string): string` is exported from src/index.ts. It lowercases, turns accented letters into their
+      plain ASCII letter, keeps only ASCII letters and digits, joins the words with one hyphen and trims hyphens from
+      both ends.
+    acceptance:
+      - 'slugify("Hello, World!") returns "hello-world"'
+      - 'slugify("  Ça va  ") returns "ca-va"'
+      - 'slugify("a -- b") returns "a-b"'
+      - 'slugify("") returns ""'
+    files: [src/index.ts, tests/slugify.test.ts]
+
+  - id: TEXT-02
+    title: Count the words in a text
+    milestone: TEXT
+    deps: [TEXT-01]
+    problem: |
+      There is no way to count the words in a text.
+    outcome: |
+      `wordCount(text: string): number` is exported from src/index.ts: the number of runs of characters between
+      whitespace.
+    acceptance:
+      - 'wordCount("one  two\nthree") returns 3'
+      - 'wordCount("") returns 0'
+      - 'wordCount("   ") returns 0'
+    files: [src/index.ts, tests/word-count.test.ts]
+
+  - id: TEXT-03
+    title: "Journey: use both helpers from the command line"
+    milestone: TEXT
+    deps: [TEXT-01, TEXT-02]
+    problem: |
+      Nothing shows the helpers working for someone at a terminal.
+    outcome: |
+      `bun src/cli.ts slug <text>` prints the slug and `bun src/cli.ts words <text>` prints the word count, each
+      followed by a newline; any other use prints a usage line to stderr and exits 1.
+    acceptance:
+      - 'bun src/cli.ts slug "Hello World" prints "hello-world"'
+      - 'bun src/cli.ts words "a b c" prints "3"'
+      - 'bun src/cli.ts nope exits 1 with a usage line on stderr'
+      - A test runs the command as a child process and checks all three.
+    files: [src/cli.ts, tests/cli.test.ts]

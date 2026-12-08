@@ -2,7 +2,7 @@
 /**
  * tashfin: one command for the factory. Run it from inside your project's checkout.
  *
- *   tashfin init [--preset rust|node|python|none] [--name <project>]
+ *   tashfin init [--preset rust|node|python|none] [--name <project>] [--example tutorial|minimal|rust-react|sandbox]
  *   tashfin doctor                   is this machine and this project ready? exit 1 when something must be fixed
  *   tashfin plan check | status | next | brief <ID> | milestone [<ID>|next|clear]
  *   tashfin gate [--task <ID>] [--fast] [--skip a,b] [--no-e2e] [--only a,b] [--out f.json] [--no-cache] [--list]
@@ -73,7 +73,7 @@ async function main(): Promise<number> {
 
     case 'init': {
       const { init } = await import('./init/init.ts');
-      for (const line of init(projectRoot(), { preset: opt('--preset'), name: opt('--name') })) console.log(line);
+      for (const line of init(projectRoot(), { preset: opt('--preset'), name: opt('--name'), example: opt('--example') })) console.log(line);
       return 0;
     }
 

@@ -31,7 +31,7 @@ import type { Config } from '../config/types.ts';
 import { readJson } from '../core/fsx.ts';
 import { fetchBase, hasRemote } from '../core/git.ts';
 import { readLedger, type LedgerEntry } from '../core/ledger.ts';
-import { TOOL_ROOT } from '../core/paths.ts';
+import { selfCommand } from '../core/paths.ts';
 import { aliveAs, killTree, notify, setShDefaults, sh, sleep } from '../core/sh.ts';
 import { duGb, freeGb, laneNames, sweepLanes } from '../lanes/disk.ts';
 import { laneDir, laneOf } from '../lanes/env.ts';
@@ -246,7 +246,7 @@ export async function queue(cfg: Config, state: string, o: QueueOptions = {}): P
     save();
     started++;
     log('task.start', { task: t.id, attempts, lane: lanes.size + 1, lanes: LANES });
-    const args = ['bun', join(TOOL_ROOT, 'src', 'cli.ts'), 'run', t.id, '--land', land!, '--decide', 'auto', ...(thorough ? ['--thorough'] : [])];
+    const args = [...selfCommand(), 'run', t.id, '--land', land!, '--decide', 'auto', ...(thorough ? ['--thorough'] : [])];
     if (prev?.reason) args.push('--guidance', `The previous attempt ended without landing: ${prev.reason.slice(0, 3000)}`);
     const proc = Bun.spawn(args, { cwd: cfg.root, stdout: 'inherit', stderr: 'inherit', env: { ...process.env, TASHFIN_LANES: String(LANES) } });
     lanes.set(

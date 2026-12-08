@@ -3,11 +3,32 @@
   "version": "0.1.0-dev",
   "description": "Tashfin Software Factory: builds a written plan into landed, checked and reviewed code with coding agents.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shamsbd71/tashfin-software-factory.git"
+  },
+  "keywords": [
+    "coding-agents",
+    "claude-code",
+    "software-factory",
+    "ci",
+    "automation"
+  ],
   "type": "module",
   "bin": {
     "tashfin": "src/cli.ts"
   },
+  "files": [
+    "src",
+    "presets",
+    "plugin",
+    "schemas",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "llms.txt"
+  ],
   "engines": {
     "bun": ">=1.3.0"
   },

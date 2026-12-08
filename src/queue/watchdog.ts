@@ -11,7 +11,7 @@
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson } from '../core/fsx.ts';
-import { TOOL_ROOT } from '../core/paths.ts';
+import { selfCommand, shq } from '../core/paths.ts';
 import { keepAwakePrefix } from '../core/host.ts';
 import { aliveAs, notify, sh, sleep } from '../core/sh.ts';
 import { QUEUE_NEEDLE } from './queue.ts';
@@ -66,8 +66,7 @@ export function launchCommand(state: string): { cmd: string; env: Record<string,
   }
   const env = Object.fromEntries(Object.entries(l.env ?? {}).filter(([k, v]) => /^TASHFIN_[A-Z0-9_]+$/.test(k) && typeof v === 'string')) as Record<string, string>;
   const keepAwake = keepAwakePrefix();
-  const q = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
-  return { cmd: `nohup ${keepAwake}bun ${q(join(TOOL_ROOT, 'src', 'cli.ts'))} queue ${args.join(' ')} >> ${q(paths(state).out)} 2>&1 &`, env, cwd: l.cwd ?? process.cwd() };
+  return { cmd: `nohup ${keepAwake}${selfCommand().map(shq).join(' ')} queue ${args.join(' ')} >> ${shq(paths(state).out)} 2>&1 &`, env, cwd: l.cwd ?? process.cwd() };
 }
 
 function lock(state: string): boolean {

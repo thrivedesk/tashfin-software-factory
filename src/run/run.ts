@@ -19,7 +19,7 @@ import { buildAgents, drive as driveSession, runSettings, SandboxTampered, type 
 import { adminChanged, adminFacts, hardenHostGit, restoreAdmin, wrap } from '../agent/sandbox.ts';
 import { readJson } from '../core/fsx.ts';
 import { baseRef, fetchBase, hasRemote, refExists } from '../core/git.ts';
-import { TOOL_ROOT } from '../core/paths.ts';
+import { selfCommand, shq } from '../core/paths.ts';
 import { must, notify as notifyAs, sh } from '../core/sh.ts';
 import { sweepLanes } from '../lanes/disk.ts';
 import { laneEnv, laneOf } from '../lanes/env.ts';
@@ -29,7 +29,8 @@ import { brief as briefOf } from '../plan/brief.ts';
 import { highLenses, loadPlan, riskOf, type Plan, type Task } from '../plan/plan.ts';
 import { landTask, type LandContext } from './land.ts';
 
-export const CLI = `bun ${join(TOOL_ROOT, 'src', 'cli.ts')}`;
+/** The CLI as the agent's shell runs it: in the container when the project has a sandbox, else this Bun. */
+export const agentCli = (cfg: Config) => selfCommand(!!cfg.sandbox).map(shq).join(' ');
 const LAUNCHER_FIXES = 2;
 const MAX_CATCH_UPS = 3;
 
@@ -191,7 +192,7 @@ BRANCH: ${branch}
 BASE: ${BASE_REF}
 RULES: ${cfg.project.rules}   (the project's rules file: read it first)
 DECISIONS_FILE: ${cfg.plan.decisions}
-GATE: ${CLI} gate   (run it from the worktree; full runs check the worktree's HEAD, --fast the working tree)
+GATE: ${agentCli(cfg)} gate   (run it from the worktree; full runs check the worktree's HEAD, --fast the working tree)
 MODE: ${mode}   (${mode === 'lean' ? 'the lean flow; its rules in your instructions are hard rules, not defaults' : 'the full flow'})
 TIER: ${risk.tier}   (${risk.why})
 AGENT_GATE: ${mode === 'lean' ? e2eLine : `$GATE --task ${id} --out $RUN/gate-<n>.json   (every check, e2e included)`}
@@ -293,7 +294,7 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
   for (const sw of sweepLanes(cfg, state, [lane])) log('disk.sweep', sw);
 
   // The run's names as environment variables too, so `$RUN/…` and `$GATE …` in the agent's shell commands work.
-  Object.assign(env, { RUN, TASK: id, BASE: BASE_REF, GATE: `${CLI} gate`, WORKTREE: wt });
+  Object.assign(env, { RUN, TASK: id, BASE: BASE_REF, GATE: `${agentCli(cfg)} gate`, WORKTREE: wt });
   const session: Session = { id: st.session, run: RUN, cwd: wt, env, cfg, log, notify };
   // A sandboxed session that tampers with git's admin files ends the run: nothing it did is trusted or landed.
   let tampered = '';
@@ -344,7 +345,7 @@ async function execute(cfg: Config, state: string, st: State, x: { prompt: strin
       const rerun = attempt === 2 && first?.sha === head ? ['guard', ...again] : null;
       log('final-gate.start', { head, attempt, ...(rerun ? { only: rerun } : {}) });
       const out = join(RUN, rerun ? 'final-gate-rerun.json' : 'final-gate.json');
-      const gateArgs = ['bun', join(TOOL_ROOT, 'src', 'cli.ts'), 'gate', '--task', id, '--no-cache', '--out', out, ...(rerun ? ['--only', [...new Set(rerun)].join(',')] : [])];
+      const gateArgs = [...selfCommand(!!cfg.sandbox), 'gate', '--task', id, '--no-cache', '--out', out, ...(rerun ? ['--only', [...new Set(rerun)].join(',')] : [])];
       // With a sandbox, the project's checks (code the agent wrote) run in the container too, never on the host.
       // The checks never commit: the git directory is read-only for them, and the worktree's .git file is checked after.
       const boxed = wrap(cfg, gateArgs, { cwd: wt, run: RUN, env, gitReadOnly: true, roFiles: [[join(state, 'e2e-full.json'), join(RUN, 'sandbox-state', 'e2e-full.json')]] });

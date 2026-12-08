@@ -8,19 +8,18 @@ import { readJsonl } from '../core/fsx.ts';
 import { join } from 'node:path';
 import type { Config } from '../config/types.ts';
 import { keepAwakePrefix } from '../core/host.ts';
-import { TOOL_ROOT } from '../core/paths.ts';
+import { selfCommand, shq } from '../core/paths.ts';
 import { aliveAs, sh, sleep } from '../core/sh.ts';
 import { createDashboard } from '../dashboard/dashboard.ts';
 import { control, QUEUE_NEEDLE } from '../queue/queue.ts';
 
 export const DASHBOARD_NEEDLE = 'src/cli.ts dashboard';
-const CLI = join(TOOL_ROOT, 'src', 'cli.ts');
-const q = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
+const q = shq;
 const pidAt = (f: string) => Number(existsSync(f) ? readFileSync(f, 'utf8') : 0) || undefined;
 
-/** Starts `bun cli.ts <args>` detached from this process, output appended to `out`; returns its pid. */
+/** Starts this CLI with <args> detached from this process, output appended to `out`; returns its pid. */
 function background(args: string[], out: string, cwd: string, env: Record<string, string> = {}): number {
-  const cmd = `nohup ${keepAwakePrefix()}bun ${q(CLI)} ${args.map(q).join(' ')} >> ${q(out)} 2>&1 < /dev/null & echo $!`;
+  const cmd = `nohup ${keepAwakePrefix()}${selfCommand().map(q).join(' ')} ${args.map(q).join(' ')} >> ${q(out)} 2>&1 < /dev/null & echo $!`;
   return Number(sh(['bash', '-c', cmd], { cwd, env: { ...process.env, ...env } as Record<string, string> }).out.trim());
 }
 

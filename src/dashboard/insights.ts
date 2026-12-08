@@ -26,7 +26,7 @@ export function category(tool: any): string {
 
 /** A shell command's kind of work, for any stack. */
 export function commandCategory(c: string): string {
-  if (/(\bcli\.ts|\btashfin) gate\b/.test(c)) return 'Running all checks (gate)';
+  if (/(\bcli\.ts'?|\btashfin) gate\b/.test(c)) return 'Running all checks (gate)';
   if (/playwright|cypress/.test(c)) return 'Browser tests';
   if (/\b(nextest|pytest|vitest|jest|mocha|rspec|phpunit)\b|\b(cargo|go|npm|pnpm|yarn|bun|dotnet|mix) (run )?test\b/.test(c)) return 'Tests';
   if (/\b(clippy|fmt|biome|eslint|prettier|ruff|black|mypy|pyright|tsc|typecheck|lint|rubocop|golangci-lint)\b/.test(c)) return 'Lint, format and types';

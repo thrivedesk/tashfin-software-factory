@@ -6,6 +6,18 @@ import { sh } from './sh.ts';
 /** Tashfin's own checkout (holds plugin/, presets/, schemas/). */
 export const TOOL_ROOT = resolve(import.meta.dir, '..', '..');
 
+/** The CLI's entry file, inside Tashfin's install (a checkout or a global package). */
+export const CLI_PATH = join(TOOL_ROOT, 'src', 'cli.ts');
+
+/**
+ * The command line that runs this CLI again: the Bun running now (`process.execPath`), so nothing depends on a `bun`
+ * found on PATH. Inside the sandbox container the host's Bun is not there: `inContainer` uses the image's `bun`.
+ */
+export const selfCommand = (inContainer = false): string[] => [inContainer ? 'bun' : process.execPath, CLI_PATH];
+
+/** One argument quoted for a POSIX shell (left bare when it holds only safe characters, so logs stay readable). */
+export const shq = (s: string) => /^[A-Za-z0-9_\/.,:@%+=-]+$/.test(s) ? s : `'${s.replaceAll("'", `'\\''`)}'`;
+
 /** The git top level of `cwd`: the project Tashfin builds. */
 export function projectRoot(cwd = process.cwd()): string {
   const r = sh(['git', 'rev-parse', '--show-toplevel'], { cwd });

@@ -1,7 +1,7 @@
 # The software development lifecycle
 
 Tashfin is not only a build queue. It brings a full lifecycle, from an idea to a release, with roles, written
-artifacts and gates at every step. This is the process the factory's two products were built with; the kickoff sets
+artifacts and gates at every step. This is the process the factory's products were built with; the kickoff sets
 it up for a new project ([getting started](getting-started.md)), and [the team](team.md) says who does what.
 
 ## The lifecycle at a glance

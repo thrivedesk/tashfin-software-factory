@@ -56,22 +56,30 @@ stopped the queue from starting). Also in M2, for the people and agents who will
 The sandbox was hardened twice after automated security reviews (read-only git, private env file, the final check in
 the container, admin files checked after every sandboxed command).
 
-## M3: proof on the extracted core
+## M3: proof on the extracted core (set aside 2026-12-09)
 
-The pre-extraction version already built two complete products. M3 proves the extracted core does the same:
+The plan was to build a new, unrelated project end to end on the extracted core and publish its numbers. The owner
+set it aside: the factory has already built several complete products, which is the proof M3 was meant to give.
 
-- Build a new, unrelated project end to end, from the kickoff prompt, with no project code in the core.
-- Publish the numbers: tasks landed, stuck, time per phase.
-
-**Exit:** that project's plan lands through the factory with no change to `src/` made for that project.
-
-## M4: ready to announce
+## M4: ready to announce (in progress)
 
 - Install (`bun add -g tashfin` or a single binary), quick start, a tutorial project.
 - Docs: writing good tasks, configuring checks, reading the dashboard, costs and usage limits, troubleshooting.
 - Everything on the [launch checklist](docs/launch-checklist.md) done.
 
 **Exit:** someone outside the project installs it and lands a task by following the docs alone.
+
+**Done so far:** the package installs with `bun add -g` from its packed tarball (a test installs it and runs it from
+there), and a `release` workflow attaches the tarball to a GitHub release on a version tag. A single binary is left
+for later: Tashfin needs Bun at run time anyway (the queue, presets and checks run on it). `tashfin doctor` checks the
+machine and the project and names the fix for each failure. `tashfin init --example tutorial` copies a tiny Bun
+project whose three tasks landed with the real agent in about four minutes (about $1.50 at API prices). New pages:
+[quick start](docs/quick-start.md), [tutorial](docs/tutorial.md), [writing tasks](docs/writing-tasks.md),
+[configuring checks](docs/configuring-checks.md), [costs and usage limits](docs/costs-and-usage-limits.md),
+[troubleshooting](docs/troubleshooting.md) and reading the dashboard; a test keeps every doc link, anchor and command
+honest. Each run records the agent's cost estimate. A full-history secret scan is clean.
+
+**Left:** the exit trial by a person who has not seen the project, and the owner's items on the launch checklist.
 
 ## M5: public release
 

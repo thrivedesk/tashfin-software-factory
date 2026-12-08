@@ -17,12 +17,15 @@ What must be true before this repository goes public. Items marked **owner** are
 
 ## Repository
 
-- [ ] Secret scan of the full history (for example `gitleaks detect`), clean.
-- [ ] No personal paths, emails or first-project details in code, docs or history.
+- [x] Secret scan of the full history, clean: gitleaks 8.24.3, 33 commits, no leaks (2026-12-09). Run it again on
+      the final history before going public.
+- [x] No personal paths, emails or first-project details in code, docs or history (searched 2026-12-09; commits
+      carry the owner's GitHub address as author, by the owner's choice).
 - [ ] Private vulnerability reporting turned on; branch protection on `main`; required checks set.
 - [ ] Issue labels created (`bug`, `enhancement`, `docs`, `good first issue`, `help wanted`, `question`, `security`).
 - [ ] Topics and description set; social preview image.
-- [ ] CI green (lint, tests on macOS and Linux, docs link check).
+- [ ] CI green (type check, tests on macOS and Linux, docs link and command check in the tests). The `release`
+      workflow builds the tarball on a version tag.
 
 ## Product
 

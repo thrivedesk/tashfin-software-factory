@@ -212,15 +212,15 @@ A live view on `http://localhost:7777`:
 
 ## Where it comes from
 
-Tashfin has already built **two complete products**, one after the other, with the planning team writing the plan
-and the queue building it. On the second, a Rust + TypeScript SaaS with a web app, background workers, two databases
+Tashfin has already built **several complete products**, with the planning team writing the plan and the queue
+building it. On one of them, a Rust + TypeScript SaaS with a web app, background workers, two databases
 and end-to-end tests on Docker Compose, it landed **more than 170 tasks between 2026-11-13 and 2026-12-07**, most of
 them unattended, each through the full check-and-review flow. Measured over those runs, time splits roughly **54%
 building, 34% review and fixes, 11% the launcher's final check**.
 
 That history is why the design is opinionated: every rule here comes from a run that went wrong without it. The code
 was then extracted from those products (milestone M1): the core now holds no project's names or rules, and the
-second product's plan of 255 tasks, its 17 checks and its end-to-end map load on the core from its own config alone.
+that product's plan of 255 tasks, its 17 checks and its end-to-end map load on the core from its own config alone.
 
 Configuration is one file, `tashfin.yaml`, plus a `tashfin/` folder, written by the CTO agent (or started by
 `tashfin init`): [docs/design/configuration.md](docs/design/configuration.md); the plan format:

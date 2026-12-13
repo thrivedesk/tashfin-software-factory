@@ -1,13 +1,13 @@
 # Project configuration
 
-> Status: built in milestone M1. Names and shapes may still change until the first release. The schema is
+> Status: in use since 0.1.0. Names and shapes may still change before 1.0. The schema is
 > [`schemas/tashfin.schema.json`](../../schemas/tashfin.schema.json); a full example is
 > [`examples/rust-react/tashfin.yaml`](../../examples/rust-react/tashfin.yaml).
 
 ## Goal
 
 Everything that belongs to one project lives in that project's repository, in one file plus one folder. The core
-holds no project names, tools or rules. Today's first project becomes the "Rust + React" example.
+holds no project names, tools or rules. The [`examples/rust-react`](../../examples/rust-react/) config shows a full project.
 
 ```
 your-repo/
@@ -38,7 +38,7 @@ plan:
   decisions: plan/decisions.md
 
 land:
-  mode: pr                    # pr | main | none
+  mode: pr                    # pr | main | none (none: tashfin run only; the queue refuses it)
   commit: "{id}: {title}"
 
 flow:
@@ -46,18 +46,18 @@ flow:
   fix_rounds: 3
   review_rounds: 3
   plan_max_lines: 15
-  decide: owner               # owner | auto
+  decide: owner               # owner | auto; the queue passes it to every run
 
 review:
-  normal: [combined]
-  high: [code, tests, security]   # the code lens + two specialists, then a synthesizer
+  normal: [combined]          # accepted but not used yet: the normal tier always runs one combined reviewer
+  high: [code, tests, security]   # code + the first two other lenses listed, then a synthesizer
   high_when:                  # paths that make a task high-risk without `risk: high`
     - "src/auth/**"
     - "migrations/**"
 
 lanes:
   max: 2
-  ports: { base: 9500, block: 10, skip: [9600] }
+  ports: { base: 9500, block: 10, skip: [] }   # skip: ports other programs on this machine use
   disk:
     min_free_gb: 15
     clean_below_gb: 30
@@ -117,9 +117,13 @@ guard:
     - "**/*.pem"
 ```
 
+Defaults when a key is missing: `land.mode: pr`, `flow.decide: owner`, `lanes.max: 2`. `tashfin init` writes
+`land.mode: pr` when the repository has a remote and `main` when it has none, and `lanes.max: 1`. Run
+`tashfin doctor` to see how tasks will land.
+
 ## What the core keeps
 
-The core owns the queue, lanes, port claims, worktrees, CPU and disk rules, the agent session and its ladder, the
+The core owns the queue, lanes, port claims, worktrees, disk rules, the agent session and its ladder, the
 launcher's final check, landing, usage-limit waits, the dashboard, timing reports, the end-to-end selection engine,
 the guard engine and the rule engine. A project only fills in the data above.
 
@@ -129,7 +133,7 @@ A preset supplies default `checks`, cache directories, the fast-mode package sel
 change touches and their dependents" for Rust) and guard patterns for its ecosystem. A project's own `checks` replace
 the preset's list; `checks_extra` adds to it.
 
-## Decided in M1
+## Design decisions
 
 - `review.high_when` lives in the config (paths); a task can also say `risk: high` in the plan. Either makes it
   high-risk.

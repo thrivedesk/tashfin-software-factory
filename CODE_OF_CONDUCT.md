@@ -14,9 +14,8 @@ chat and events.
 
 ## Reporting
 
-Report unacceptable behaviour to the maintainers privately. Until a dedicated address is published (see the
-[launch checklist](docs/launch-checklist.md)), contact the maintainer listed in [GOVERNANCE.md](GOVERNANCE.md)
-through their GitHub profile. Reports are handled confidentially.
+Report unacceptable behaviour to the maintainers by email: CONDUCT_CONTACT_EMAIL. Do not report it in a public
+issue. Reports are handled confidentially. The maintainers are listed in [GOVERNANCE.md](GOVERNANCE.md).
 
 Maintainers follow the Contributor Covenant's enforcement guidelines: correction, warning, temporary ban and
 permanent ban, depending on the impact.

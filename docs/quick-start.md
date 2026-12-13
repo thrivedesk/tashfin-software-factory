@@ -4,21 +4,25 @@ Install Tashfin, check your machine, and land a first task in about ten minutes.
 
 ## What you need
 
-| Tool | Why | Check |
+This is the one prerequisites list; other pages link here.
+
+| What | Why | Check |
 |---|---|---|
+| macOS or Linux | Tashfin uses bash, `nohup` and the system's keep-awake tool. **Windows: only through WSL** (not native Windows) | `uname` |
 | [Bun](https://bun.sh) 1.3 or later | Tashfin runs on it | `bun --version` |
 | git | every task is a branch and a commit | `git --version` |
-| [Claude Code](https://docs.claude.com/en/docs/claude-code/setup), signed in | the agent that builds, reviews and fixes | `claude --version` |
-| [GitHub CLI](https://cli.github.com), signed in (`gh auth login`) | only if tasks land as pull requests | `gh auth status` |
-| Docker | only for the optional [sandbox](sandbox.md) or a project with a compose stack | `docker info` |
-
-macOS or Linux. On Windows, use WSL.
+| [Claude Code](https://docs.claude.com/en/docs/claude-code/setup), signed in or with an API key | the agent that builds, reviews and fixes | `claude --version` |
+| [GitHub CLI](https://cli.github.com), signed in (`gh auth login`) | optional: only if tasks land as pull requests (`land.mode: pr`) | `gh auth status` |
+| Docker | optional: only for the [sandbox](sandbox.md) or a project with a compose stack | `docker info` |
 
 ## 1. Install
 
 ```bash
-# from a release tarball (the Releases page, or a copy someone gave you): give Bun its absolute path
-bun add -g "$PWD/tashfin-<version>.tgz"
+# from the GitHub release tarball
+bun add -g https://github.com/shamsbd71/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz
+
+# or download it first, then give Bun its absolute path
+bun add -g "$PWD/tashfin-0.1.0.tgz"
 
 # or from a checkout
 git clone https://github.com/shamsbd71/tashfin-software-factory.git
@@ -27,8 +31,8 @@ cd tashfin-software-factory && bun install && bun link
 tashfin --version
 ```
 
-Bun needs the tarball's full path: `bun add -g ./tashfin-<version>.tgz` fails with "ENOENT extracting tarball". If
-`tashfin` is not found afterwards, add Bun's global bin to your `PATH`:
+Tashfin is not on npm yet. Bun needs the tarball's full path or URL: `bun add -g ./tashfin-0.1.0.tgz` fails with
+"ENOENT extracting tarball". If `tashfin` is not found afterwards, add Bun's global bin to your `PATH`:
 `export PATH="${BUN_INSTALL:-$HOME/.bun}/bin:$PATH"`.
 
 The Claude Code plugin (the kickoff, the planning team and the `operate` skill) is optional but makes Claude drive
@@ -40,7 +44,7 @@ Tashfin for you:
 ```
 
 From a tarball, point the marketplace at the unpacked package instead (it holds the plugin in `plugin/`):
-`tar xzf tashfin-<version>.tgz`, then `/plugin marketplace add /full/path/to/package`.
+`tar xzf tashfin-0.1.0.tgz`, then `/plugin marketplace add /full/path/to/package`.
 
 Tashfin keeps each project's state (runs, worktrees, the queue) in `~/.tashfin/projects/<project>/`, and the
 machine's locks and port claims in `~/.tashfin/machine/`. `TASHFIN_HOME` replaces the project's folder (one
@@ -99,7 +103,7 @@ Then fill `plan/tasks.yaml` with tasks ([writing tasks](writing-tasks.md)) or le
 
 ```bash
 tashfin start           # the queue and the dashboard, in the background
-tashfin status          # or open http://localhost:7777
+tashfin status          # or open http://127.0.0.1:7777
 ```
 
 When something goes wrong: [troubleshooting](troubleshooting.md). What it costs: [costs and usage

@@ -1,5 +1,10 @@
 # The container sandbox
 
+> **Experimental in 0.1.0.** The sandbox narrows what the agent can reach: your home directory, other projects and
+> your shell's secrets stay outside. It is not yet a hard security boundary: it does not yet stop an agent inside it
+> from tampering with the task's git data or its run directory in ways that can mislead the launcher. A fix is planned
+> for 0.2.0. Use it to reduce the blast radius of mistakes, and read [the safety model](safety-model.md).
+
 By default a task's agent session runs on your machine with your user's rights: it can read anything you can, and
 the launcher's final check runs the project's tests (code the agent wrote) on your machine too. With `sandbox:` in
 `tashfin.yaml`, both run in a container instead.
@@ -34,9 +39,10 @@ keys, cloud credentials, and every other variable of your shell.
 
 ## Its limits
 
+- It is experimental (see the note at the top): it is not yet a defence against a session that means harm.
 - A session that means harm can still write a test that lies about its own result inside the container: the final
   check is only as honest as the code it runs. The sandbox keeps that code off your machine and away from your
-  secrets; landing as pull requests (the default) keeps a person between the agent and `main`.
+  secrets; landing as pull requests (`land.mode: pr`) keeps a person between the agent and `main`.
 - The network is open: a session can send what it can read (its worktree) to the internet.
 - `docker_socket: true` gives the session your container runtime, and with it your machine. See below.
 

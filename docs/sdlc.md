@@ -25,7 +25,7 @@ it up for a new project ([getting started](getting-started.md)), and [the team](
 | 3 | Design | CTO | PRD → `docs/architecture/`, `docs/adr/`, `docs/sdlc/`, `AGENTS.md` | the product owner checked it against the acceptance criteria; every external service has a fake |
 | 4 | Plan | CTO | design → `plan/tasks.yaml`, `plan/decisions.md`, `tashfin.yaml` | every task meets the definition of ready; `tashfin plan check` passes; **owner approved** |
 | 5 | Build | the factory | a task → a landed commit | the task meets the definition of done (below) |
-| 6 | Verify | the factory, then the owner | a milestone's closer → a passing journey + an owner checklist | the journey is green on the real app; **owner ticked the checklist** |
+| 6 | Verify | the factory, then the owner | a milestone's closer → a passing journey | the journey is green on the real app; the owner has tried the result |
 | 7 | Release | CTO, then the owner | `main` → a tagged release, notes | smoke checks green in the target environment; **owner signed off** |
 
 ## Truth sources and their order
@@ -69,8 +69,8 @@ The plan is built **one vertical slice at a time**, not layer by layer:
   for that path go, and it is observable.
 - Each milestone ends with **one closer task**: a journey test that walks the user's path through the real running
   app. The closer also triggers a full end-to-end run of every spec.
-- A milestone may come with an **owner checklist**: what only a person can check (real accounts, real email, how it
-  feels). The next milestone starts when the closer lands; the checklist does not block the queue.
+- What only a person can check (real accounts, real email, how it feels) the CTO can list in the milestone's docs.
+  Tashfin does not track that list: the next milestone starts when the closer lands.
 
 ## Change during the build
 
@@ -78,8 +78,10 @@ The plan is built **one vertical slice at a time**, not layer by layer:
   queue picks up new tasks on its next turn. Never edit a task the queue is running.
 - **A task is stuck:** read its reason and the investigator's notes; add guidance and retry, or ask the CTO to split
   it.
-- **A decision is needed:** the product owner and CTO agents answer everything except the reserved decisions, which
-  wait for the owner and show as `blocked`.
+- **A decision is needed:** the builder applies what the product owner and CTO wrote. With `flow.decide: owner`, a
+  question their docs do not settle stops the task as `blocked`; with `auto`, the builder decides it by their rules
+  and records it. Reserved decisions always wait for the owner. Between runs, ask the product owner or CTO agent and
+  write the answer in `plan/decisions.md`, then rearm the task.
 
 ## Quality built in
 
@@ -90,5 +92,5 @@ The plan is built **one vertical slice at a time**, not layer by layer:
 | Before review | the full checks without end-to-end, run alongside the review |
 | Review | fresh-context reviewers, tiered by risk; the investigator after repeated red rounds |
 | Landing | the launcher's full checks, end-to-end specs related to the change, on the caught-up commit |
-| Milestone close | every end-to-end spec plus the journey; the owner's checklist |
+| Milestone close | every end-to-end spec plus the journey; the owner tries the result |
 | Release | smoke checks in the target environment; the owner's sign-off |

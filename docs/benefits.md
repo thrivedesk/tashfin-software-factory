@@ -7,7 +7,7 @@ What you get from running a plan through Tashfin, and who each benefit matters t
 | Benefit | What it means in practice |
 |---|---|
 | **One prompt to start** | The planning team turns your goal into a PRD, an architecture and a plan; you approve twice and never write config by hand. |
-| **A real SDLC** | Definitions of ready and done, decision records, milestones closed by end-to-end journeys, owner checklists. |
+| **A real SDLC** | Definitions of ready and done, decision records, milestones closed by end-to-end journeys. |
 | **The plan keeps moving without you** | Tasks start as soon as their dependencies land. Nights and weekends count. |
 | **One place to look** | A report lists what landed, what is stuck and why, and every decision made without you. |
 | **You decide what only you can decide** | Money, credentials, legal, brand and scope changes stop and wait for you; everything else follows your written rules. |
@@ -29,7 +29,7 @@ What you get from running a plan through Tashfin, and who each benefit matters t
 |---|---|
 | **Cheap fixes** | One session per task keeps context, so a fix round costs minutes, not a cold start. |
 | **Review tiered by risk** | One reviewer for normal tasks; the expensive panel only where the risk is. |
-| **Parallel lanes that don't collide** | Atomic port claims, a worktree and compose project per lane, CPU and disk rules. |
+| **Parallel lanes that don't collide** | Atomic port claims, a worktree and compose project per lane, disk rules for when another lane may start. |
 | **Warm builds** | A build cache per lane survives between tasks; compiled languages stop paying full builds. |
 | **Fewer slow tests** | End-to-end specs are chosen by what changed, with a full run per milestone or every few landings. |
 | **Measured, not guessed** | Seconds per check and per phase, per run and on average, so tuning targets the real bottleneck. |

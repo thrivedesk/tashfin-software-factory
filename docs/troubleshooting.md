@@ -21,7 +21,8 @@ export PATH="${BUN_INSTALL:-$HOME/.bun}/bin:$PATH"
 
 ### `bun add -g` says `ENOENT extracting tarball`
 
-Bun resolves a relative tarball path from somewhere else. Give it the full path: `bun add -g "$PWD/tashfin-<version>.tgz"`.
+Bun resolves a relative tarball path from somewhere else. Give it the full path, `bun add -g "$PWD/tashfin-0.1.0.tgz"`,
+or the release URL (see the [quick start](quick-start.md#1-install)).
 
 ### `… is not inside a git repository`
 
@@ -77,9 +78,10 @@ its files. If it should apply now, check the path or the pattern in `tashfin gat
 
 | Outcome | Means | Do |
 |---|---|---|
-| `landed` | on the base branch, or a pull request opened | nothing |
+| `landed` | on the base branch, or a pull request opened | nothing (a pull request: review and merge it) |
+| `ready` | checked and reviewed, kept on its branch `feat/<id>` because you ran `tashfin run <ID> --land none` | review and merge the branch yourself |
 | `stuck` | the fix or review rounds ran out, or the agent could not finish | read `result.json` (the reason) and `review/report.md` (the open findings); fix the task or add guidance, then run it again |
-| `blocked` | it needs a decision you keep (`flow.decide: owner`) | answer it in `plan/decisions.md`, or rerun with `--guidance "…"` |
+| `blocked` | it needs a decision you keep (`flow.decide: owner`) | answer it in `plan/decisions.md`, then run it again: `--guidance "…"` for one run, or [rearm it](#give-a-task-fresh-attempts) under the queue |
 | `refused` | Tashfin's own final check failed, the base kept moving, or landing failed | the reason says which; most often a check that is red on the base too: fix it on `main` first |
 | `awaiting-plan`, `awaiting-approval` | you asked to approve (`--plan-gate`, `--approve-gate`) | `tashfin approve <ID>`, or `--revise "…"` |
 
@@ -90,6 +92,20 @@ tashfin run API-04 --guidance "The reviewer is right about the timeout; keep the
 ```
 
 Tasks that are stuck again and again are usually too big or contradictory: [writing tasks](writing-tasks.md#when-a-task-comes-back-stuck).
+
+### Give a task fresh attempts
+
+The queue tries a task at most twice (the second time with the first attempt's reason as guidance). After that, it
+leaves the task alone until you rearm it. The state directory is `~/.tashfin/projects/<project>/`, or `$TASHFIN_HOME`
+when you set it:
+
+```bash
+echo API-04 >> ~/.tashfin/projects/<project>/queue.rearm
+tashfin start            # if the queue has ended; a running queue reads the file on its next turn
+```
+
+Restarting the queue alone does not reset the attempts. Fix what stopped the task first (an answer in
+`plan/decisions.md`, a clearer task, a check that is red on `main`).
 
 ### `… is already building`
 
@@ -112,8 +128,11 @@ tail -50 ~/.tashfin/projects/<project>/queue.out
 Usual reasons: the queue is paused (`tashfin queue --resume`), every remaining task depends on one that did not land
 (`tashfin status` lists them under "needs you"), a milestone allow-list limits it (`tashfin plan milestone`
 shows it; `tashfin plan milestone clear` lifts it), the rest is `held` or `deferred` (`-` with the reason in
-`tashfin plan status`), or free disk is under
-`lanes.disk.min_free_gb`.
+`tashfin plan status`), or free disk is under `lanes.disk.min_free_gb`.
+
+With `land.mode: pr`, a task starts only once the pull requests of its dependencies are merged. When only such tasks
+are left, the queue ends and `tashfin status` reports them as needing you (exit code 11). Merge the open pull
+requests, then run `tashfin start` again. (Waiting for merges instead of ending is planned for 0.2.0.)
 
 ### `Another queue is running for <project>`
 
@@ -126,16 +145,18 @@ That is expected on a subscription: it resumes on its own when the limit resets
 
 ### The machine slept or rebooted
 
-Stopped tasks restart from their branch. `tashfin start` (or the dashboard's watchdog, if the dashboard is running)
-brings the queue back; it adopts tasks still running and records the ones that finished.
+Stopped tasks restart from their branch. `tashfin start` brings the queue back; it adopts tasks still running and
+records the ones that finished. The dashboard's watchdog does this on its own, but only while the dashboard runs
+(not with `tashfin start --no-dashboard`) and only while `queue.pid` exists in the state directory: a queue you
+stopped, or one that ended, stays stopped.
 
 ## The dashboard
 
-### `http://localhost:7777` does not open
+### `http://127.0.0.1:7777` does not open
 
 `tashfin status` says whether the dashboard runs and where. Another program may hold the port: `tashfin dashboard
 --port 7788`. It listens on this machine only; from another machine, use an SSH tunnel
-(`ssh -L 7777:localhost:7777 <host>`).
+(`ssh -L 7777:127.0.0.1:7777 <host>`, then open `http://127.0.0.1:7777` on your machine).
 
 ## Starting over
 

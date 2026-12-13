@@ -11,7 +11,7 @@
     {
       "name": "tashfin",
       "source": "./plugin",
-      "description": "The planning team (product owner, CTO), the kickoff, and the builder, reviewer and investigator agents."
+      "description": "The planning team (product owner, CTO), the kickoff and operate skills, and the builder, reviewer and investigator agents."
     }
   ]
 }

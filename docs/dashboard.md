@@ -4,11 +4,12 @@ A live web view of the factory, served on your machine. It answers three questio
 working, what is it doing right now, and where does the time go?**
 
 ```bash
-tashfin dashboard            # http://localhost:7777
+tashfin dashboard            # http://127.0.0.1:7777 (tashfin start runs it in the background)
 ```
 
 It reads the factory's own files (the ledger, run directories, heartbeats), so it never slows the queue, and it also
-runs the [watchdog](how-it-works.md#stalls-and-sleep) that restarts a stalled queue.
+runs the [watchdog](how-it-works.md#stalls-and-sleep) that restarts a stalled queue. The watchdog runs only while the
+dashboard runs: with `tashfin start --no-dashboard`, nothing restarts a stalled queue.
 
 ## Live view (`/`)
 
@@ -35,7 +36,6 @@ runs the [watchdog](how-it-works.md#stalls-and-sleep) that restarts a stalled qu
 | Header | the project, a health pill (working, waiting, stopped), a progress bar of tasks on `main`, and whether it lands on a remote or local `main` |
 | **Is it really working?** | plain-language health checks: the queue process and its heartbeat, Docker, free disk against the start threshold, memory pressure, an owner pause, why new starts wait; and per lane: running checks, browser tests waiting for the shared end-to-end lock, waiting out a usage limit (with the resume time), a hung command, a launcher gone, or no activity for a long time |
 | **Now building** (one per lane) | the task and title, time so far against the average task, what it is doing now and the agent's last words, the six steps (plan, build, checks, review, final check, land) with progress, time per step so far and the slowest operations, links to the run's documents (brief, plan, done criteria, what was built, decisions, fix rounds, review report, research notes), each check run with failures and seconds per check, review rounds with the verdict and finding counts, decisions taken on its own, commits so far, helper agents called |
-| **Demo stack** (optional) | the latest `main` running for you to click through, and whether it is current |
 | **Recent** | the latest events: started, landed, retried, stuck, waited |
 | **All tasks** | every task grouped by milestone, with its status |
 
@@ -47,7 +47,7 @@ The pill in the header is the one thing to look at; its colour says whether you 
 |---|---|---|
 | ● **Working** (green) | at least one lane is busy and writing; `· 2 warnings` names health checks worth a look | nothing |
 | ● **Completed · all N tasks landed** (green, with a banner) | every task of the plan is on the base branch | review what landed; add more to the plan |
-| ● **Finished · N of M landed, K need you** (amber) | the queue stopped with tasks it could not land | open each one under **Recent** or `tashfin runs <ID>`; [troubleshooting](troubleshooting.md#a-task-that-did-not-land) |
+| ● **Finished · N of M landed, K need you** (amber) | the queue ended with tasks it could not land or start: tasks that used both attempts, or (with `land.mode: pr`) tasks waiting for a pull request you have not merged yet | open each one under **Recent** or `tashfin runs <ID>`; [troubleshooting](troubleshooting.md#a-task-that-did-not-land). Waiting on pull requests: merge them, then `tashfin start` again |
 | ● **Paused**, **Between tasks**, or a lane's state (amber) | nothing is building right now: your pause, or the reason new starts wait (disk, a usage limit, the end-to-end lock) | resume, or wait; the reason is in **Is it really working?** |
 | ● **No activity — may be stuck (TASK)** or another red line (red) | a lane wrote nothing for 45 minutes with no check running, a command hangs, or a launcher is gone | open that lane; the watchdog restarts a dead queue on its own, a hung task you can `tashfin stop` and `tashfin start` again |
 | ● **Queue stopped** (red) | no queue process | `tashfin start` |
@@ -84,5 +84,5 @@ The live view's data as JSON, for your own scripts or a status bar.
 
 ## Notes
 
-- It binds to `localhost` only. Exposing it beyond your machine is your choice; it has no login.
+- It listens on `127.0.0.1` only. Exposing it beyond your machine is your choice; it has no login.
 - Everything it shows is also on disk, in the run directories and the report, so nothing is lost when it is closed.

@@ -4,6 +4,9 @@
 > unattended queue builds it task by task, each in its own worktree with checks the launcher re-runs on the commit
 > that lands and an independent review, landing on main or as pull requests. A live dashboard shows progress.
 
+Version 0.1.0, pre-alpha. Runs on macOS and Linux (Windows only through WSL) with Bun 1.3+, git and Claude Code. Not on
+npm yet: install the tarball from the GitHub release with `bun add -g <absolute path or URL of tashfin-0.1.0.tgz>`.
+
 Agents driving Tashfin for a person start here:
 
 - [Quick start](docs/quick-start.md): install, `tashfin doctor`, land a first task. [Tutorial](docs/tutorial.md): a whole small plan.
@@ -12,6 +15,15 @@ Agents driving Tashfin for a person start here:
 - [Operate skill](plugin/skills/operate/SKILL.md): build a project from an existing plan (a superpowers plan, a spec, an issue list): convert it, check it, start, wait, report.
 - [Kickoff skill](plugin/skills/kickoff/SKILL.md): a project with no plan yet: interview, product and engineering docs, plan, config.
 - [Walkthrough](docs/walkthrough.md): a plan to "Completed", end to end.
+
+Things agents get wrong:
+
+- Run the queue with `tashfin start` (background) and watch with `tashfin wait` in the background; never run
+  `tashfin queue` or `tashfin dashboard` in the foreground. The dashboard is at http://127.0.0.1:7777.
+- `tashfin wait` exit 11 means nothing more can start. Tasks that did not land: fix the cause, then rearm them
+  (`echo <ID> >> <state dir>/queue.rearm`, the state dir is `~/.tashfin/projects/<project>/` or `$TASHFIN_HOME`)
+  and run `tashfin start`. Tasks waiting on an open pull request (`land.mode: pr`): the owner merges it, then
+  `tashfin start` again. The queue does not wait for merges.
 
 Formats:
 

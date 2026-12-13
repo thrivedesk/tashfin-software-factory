@@ -51,7 +51,8 @@ restart branch, a longer plan) costs the owner time and is a defect in the run.
    its milestone or enough tasks landed since the last full run; a red spec there is yours to fix even when an earlier
    task broke it. When you add or change end-to-end specs, or change behaviour a spec asserts, run those specs against
    your own stack before review.
-3. **Ladder**: fix rounds 1–2 → investigate once → fix round 3 → `stuck`. No restart branch.
+3. **Ladder**: fix rounds up to `MAX_FIX_ROUNDS` − 1 → investigate once → the last fix round → `stuck`. No restart
+   branch.
 4. **Grounding and plan are short**: the docs the brief names, not the whole architecture; `plan.md` within
    `PLAN_MAX_LINES` lines.
 
@@ -158,7 +159,8 @@ while iterating don't count). Track rounds in `$RUN/ladder.md`. The ladder:
 
 An environment failure (a container daemon down, a port held, out of disk, a network error), with the evidence, is
 not a code failure and not a fix round: retry it once after taking your stack down; if it persists, stop as `blocked`
-naming it.
+naming it and what the owner must fix (the queue counts it as a failed attempt; once fixed, the owner rearms the
+task and runs `tashfin start`).
 
 ## Phase 3: Independent review
 

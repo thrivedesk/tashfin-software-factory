@@ -20,8 +20,8 @@ product and architecture work, and it usually stays in one person's head, so the
 **Solution: a planning team and a kickoff.** You start with one prompt. The kickoff interviews you, then a product
 owner agent writes the vision, personas, a PRD with testable acceptance and a release plan, and a CTO agent writes
 the architecture, decision records, the SDLC docs, the agents' rules, the plan and the factory config. You approve the
-PRD and the plan. During the build the same two agents answer the builder's questions, so you are asked only about
-the decisions you kept. See [getting started](getting-started.md), [the team](team.md) and [the lifecycle](sdlc.md).
+PRD and the plan. During the build the builder applies what they wrote, so you are asked only about the decisions you
+kept and the questions their docs do not settle. See [getting started](getting-started.md), [the team](team.md) and [the lifecycle](sdlc.md).
 
 ## Problem 1: you are the loop
 
@@ -75,7 +75,7 @@ Two agents on one machine fight over ports, database names, build directories, d
 like flaky tests.
 
 **Solution: lanes.** Each lane gets its own worktree, an atomically claimed block of ports, its own compose project,
-and a build cache that stays warm between tasks on that lane. The queue starts a lane only when disk and CPU allow,
+and a build cache that stays warm between tasks on that lane. The queue starts a lane only when free disk allows,
 cleans idle caches when disk runs low, and runs machine-wide resources (such as the end-to-end stack) one at a time.
 
 ## Problem 6: long runs die quietly

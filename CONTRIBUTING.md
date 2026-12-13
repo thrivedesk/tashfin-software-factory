@@ -3,9 +3,8 @@
 Thank you for helping. This guide covers how we work: where to start, how to propose a change, and what a good pull
 request looks like.
 
-> **Right now:** the repository is private and pre-alpha: the core is extracted (milestone M1) and is being made
-> portable and proven on a new project (M2, M3 in [ROADMAP.md](ROADMAP.md)). Contributions are by invitation until the public release. Everything
-> below applies to invited contributors now and to everyone after the release.
+> **Right now:** Tashfin is at 0.1.0, pre-alpha. Issues and pull requests are welcome. What is planned next is in
+> [ROADMAP.md](ROADMAP.md).
 
 ## Ground rules
 
@@ -35,11 +34,12 @@ Changes to the trust boundary ([ADR 3](docs/adr/0003-launcher-is-the-trust-bound
 
 ## Development setup
 
-Requirements: [Bun](https://bun.sh) 1.2 or later, git, and [Claude Code](https://claude.com/claude-code) for
-end-to-end runs. Docker is needed only for projects that use compose.
+Requirements: macOS or Linux (Windows only through WSL), [Bun](https://bun.sh) 1.3 or later, git, and
+[Claude Code](https://claude.com/claude-code) for end-to-end runs. Docker is needed only for the sandbox and for
+projects that use compose. The full list: [prerequisites](docs/quick-start.md#what-you-need).
 
 ```bash
-git clone git@github.com:shamsbd71/tashfin-software-factory.git
+git clone https://github.com/shamsbd71/tashfin-software-factory.git
 cd tashfin-software-factory
 bun install
 bunx tsc --noEmit        # types
@@ -48,9 +48,9 @@ bun run ci               # both, from a frozen install: what CI runs
 bun src/cli.ts --help    # the CLI from your checkout
 ```
 
-While the repository is private, GitHub Actions are paused (both workflows run only when started by hand): run
-`bun run ci` on macOS and on Linux before pushing. A release is cut locally: tag `v<version>`, then
-`bun run release` (local CI and the tarball in `dist/`) and `bun run release --publish` (the GitHub release).
+Run `bun run ci` before pushing; it runs the same steps as CI (type check and every test). A maintainer cuts a
+release by tagging `v<version>`, then `bun run release` (local CI and the tarball in `dist/`) and
+`bun run release --publish` (the GitHub release with the tarball attached).
 
 The suites are listed in [tests/README.md](tests/README.md). A run against a real agent session spends usage and is
 done by hand on a scratch copy of an example.

@@ -1,6 +1,6 @@
 # 3. The launcher is the trust boundary
 
-- Status: accepted (in use since the first project)
+- Status: accepted (in use since the first product Tashfin built)
 - Date: 2026-12-07
 
 ## Context
@@ -23,5 +23,5 @@ are the ones the project wrote.
 ## Consequences
 
 - What lands is always the tree that passed.
-- The launcher's final check adds time (about 11% of a task in the first project); we accept it.
+- The launcher's final check adds time (about 11% of a task on the first product Tashfin built); we accept it.
 - The guard needs maintained patterns per ecosystem; presets ship them.

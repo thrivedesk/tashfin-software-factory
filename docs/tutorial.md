@@ -215,6 +215,8 @@ git worktree prune                    # forget the worktrees you just removed
 ## Next
 
 - Your own project: [quick start, step 4](quick-start.md#4-your-own-project).
-- Pull requests instead of local `main`: set `land.mode: pr` with a GitHub remote and `gh auth login`.
+- Pull requests instead of local `main`: set `land.mode: pr` with a GitHub remote and `gh auth login`. A task that
+  depends on another starts only after you merge that pull request; if nothing else can start, the queue ends, so
+  merge, then run `tashfin start` again.
 - Your checks: [configuring checks](configuring-checks.md).
 - When a task does not land: [troubleshooting](troubleshooting.md).

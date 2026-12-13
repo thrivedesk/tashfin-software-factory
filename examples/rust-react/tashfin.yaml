@@ -1,5 +1,5 @@
-# Example: a Rust backend (a workspace of crates, Postgres in Docker) with a React web app in web/, built the way the
-# factory's first project was built: the rust preset's checks plus the web app's, a rule pack for the UI, end-to-end
+# Example: a Rust backend (a workspace of crates, Postgres in Docker) with a React web app in web/, set up the way
+# the first product Tashfin built was: the rust preset's checks plus the web app's, a rule pack for the UI, end-to-end
 # tests against the whole stack in Docker, one compose project and port block per lane.
 version: 1
 

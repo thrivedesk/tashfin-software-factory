@@ -5,11 +5,22 @@ and the reviewers it calls run inside it.
 
 ## How you pay for the agent
 
-- **A Claude subscription** (Pro, Max, Team): `claude` signed in with your account. Tasks use your plan's usage, and
-  a long build will meet its limits; Tashfin waits them out (below). Nothing is billed per task.
 - **An API key** (`ANTHROPIC_API_KEY` in the environment `claude` runs in): billed per token by your API account.
+  Use this for unattended, team or commercial use.
+- **A Claude subscription**: `claude` signed in with your own account. Tasks use your plan's usage, and a long build
+  will meet its limits; Tashfin waits them out (below). How headless (`claude -p`) use is counted and billed on a
+  plan depends on the plan and on Anthropic's current terms: check them before a long build.
 
 Either way, Claude Code reports what each session would cost at API prices, and Tashfin records it.
+
+## Your account and Anthropic's terms
+
+Tashfin runs the unmodified Claude Code CLI (`claude`) on your machine, with your own login or your own API key. It
+never shares, pools or rotates accounts or tokens, and it sends nothing to any service of its own.
+
+For unattended, team or commercial use, use an Anthropic API key (`ANTHROPIC_API_KEY`). Subscription plans are meant
+for individual use. Anthropic's terms are the authority, and they change: read the current ones (Claude Code's
+[legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) page) before you run a build.
 
 ## What a task costs
 
@@ -38,7 +49,7 @@ where the minutes went.
 | Review tier | `risk: high` runs several reviewers instead of one | keep `high` for the tasks that need it; check `review.high_when` globs |
 | Flow | `flow.mode: thorough` reviews every task with every lens | `lean` (the default) for most projects |
 | Rounds | each fix or review round is another pass | `flow.fix_rounds` and `flow.review_rounds` (3 each by default) cap them |
-| Retries | the queue retries a task that did not land once | fix the task or the checks after the first `stuck` |
+| Retries | the queue tries a task at most twice: once more after a run that did not land, with the reason as guidance | fix the task or the checks after the first `stuck` |
 | Red checks on `main` | every task fails them and is retried | get `tashfin gate` green on `main` before starting |
 
 Single-lens reviews and the lean flow's follow-up rounds run on a faster, cheaper model, `agent.fast_model`
@@ -75,5 +86,6 @@ While it waits, the dashboard shows "waiting out a usage limit" with the time it
 attempts. Other agent errors (a dropped connection, a crash) are retried after a minute, up to 12 times, also in the
 same session.
 
-If the machine sleeps or the queue dies during a long wait, the dashboard's watchdog restarts the queue and it picks
-up the running task again. To stop waiting, `tashfin stop`; `tashfin start` later resumes where it stopped.
+If the machine sleeps or the queue dies during a long wait, the dashboard's watchdog restarts the queue (while the
+dashboard runs) and it picks up the running task again. Without the dashboard, run `tashfin start` yourself. To stop
+waiting, `tashfin stop`; `tashfin start` later resumes where it stopped.

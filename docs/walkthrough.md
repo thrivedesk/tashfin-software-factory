@@ -88,7 +88,9 @@ use your session in the meantime.
 Open http://127.0.0.1:7777. The header says **Working** with a progress bar. For each lane you see the task, its steps
 (plan, build, checks, review, final check, land), the checks it ran, what the review found and how it was fixed, and
 the decisions it took on its own. The health panel says in plain words whether it is really moving. With `land: pr`
-each task opens a pull request; merge them as they come, and the tasks that depend on them start.
+each task opens a pull request. Merge them as they come: while the queue is still running other tasks, the tasks that
+depend on a merged one start on its next turn. If only tasks waiting for merges are left, the queue ends and the
+header says **Finished**: merge the open pull requests, then run `tashfin start` again.
 
 Ask Claude "how is it going?" at any time; it answers from `tashfin status`.
 
@@ -99,5 +101,6 @@ the header says every task has landed, with a link to the task reports: where th
 and what the final check ran on each landed commit. Claude tells you the same.
 
 If something needs you, the header says **Finished · 7 of 9 landed, 2 need you** instead. Claude tells you which tasks
-and why (a decision only you can make, or a task that got stuck), asks the one question it needs, and restarts them
-once you have answered.
+and why (a decision only you can make, a task that got stuck, or a pull request waiting for you to merge it), asks the
+one question it needs, and once you have answered, rearms the tasks (`echo <ID> >> ~/.tashfin/projects/<project>/queue.rearm`)
+and runs `tashfin start` again.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/shamsbd71/tashfin-software-factory/schemas/tashfin.schema.json",
-  "title": "tashfin.yaml (draft)",
+  "title": "tashfin.yaml",
   "description": "Per-project configuration. See docs/design/configuration.md. Every key but version and project has a default.",
   "type": "object",
   "required": [

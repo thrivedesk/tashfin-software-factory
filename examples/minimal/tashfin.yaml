@@ -13,7 +13,7 @@ plan:
   decisions: plan/decisions.md
 
 land:
-  mode: pr
+  mode: pr                  # needs a GitHub remote and `gh auth login`; use main for a repository without a remote
   commit: "{id}: {title}"
 
 flow:
@@ -33,19 +33,8 @@ lanes:
     API_PORT: "{port.0}"
     BASE_URL: "http://127.0.0.1:{port.0}"
 
-checks:
-  - name: lint
-    stage: 1
-    run: npm run lint
-    fast: true
-  - name: typecheck
-    stage: 1
-    run: npm run typecheck
-    fast: true
-  - name: unit tests
-    stage: 2
-    run: npm test
-    fast: true
+# No `checks:` list: the node preset's checks apply (npm ci, then lint, typecheck, tests and build, each only when
+# package.json has that script). Add your own with `checks_extra:`; a `checks:` list would replace the preset's.
 
 guard:
   protected:

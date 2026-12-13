@@ -1,6 +1,6 @@
 # The plan and how to write good tasks
 
-> Status: built in milestone M1; may still change until the first release. The schema is [`schemas/tasks.schema.json`](../../schemas/tasks.schema.json);
+> Status: in use since 0.1.0; may still change before 1.0. The schema is [`schemas/tasks.schema.json`](../../schemas/tasks.schema.json);
 > an example is [`examples/minimal/plan/tasks.yaml`](../../examples/minimal/plan/tasks.yaml).
 
 ## The task file
@@ -12,6 +12,7 @@ milestones:
   - id: CORE
     title: Sign-in and the first page
     closer: CORE-09          # the task whose landing closes the milestone (full end-to-end run)
+    held: null               # a reason string keeps the queue out of the whole milestone
 
 tasks:
   - id: API-01
@@ -33,11 +34,22 @@ tasks:
     deferred: null           # a reason string keeps the queue from starting it
 ```
 
+Milestones:
+
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | yes | Unique, stable, used in branch names and commits. `[A-Z][A-Z0-9]*-[0-9]+`. |
+| `id` | yes | Unique. `[A-Z][A-Z0-9]*`, for example `CORE`. |
+| `title` | yes | One line. |
+| `closer` | no | The task whose landing closes the milestone; it gets a full end-to-end run. |
+| `held` | no | A reason the queue must not start any task of this milestone yet. |
+
+Tasks:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | Unique, stable, used in branch names and commits. `[A-Z][A-Z0-9]*-[0-9]+`, for example `API-01`. |
 | `title` | yes | One line; becomes the commit subject. |
-| `deps` | yes | Task ids that must land first. |
+| `deps` | yes | Task ids that must land first. Each must appear earlier in the file. |
 | `milestone` | no | Groups tasks; the milestone's closer triggers a full end-to-end run. |
 | `risk` | no | `high` selects the deeper review tier. |
 | `problem`, `outcome` | yes | Why the task exists and what is true when it is done. |

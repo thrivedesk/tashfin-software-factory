@@ -1,6 +1,6 @@
 # 8. Ship as a Claude Code plugin plus a CLI
 
-- Status: accepted (built in milestone M1)
+- Status: accepted (built when the core was extracted, before 0.1.0)
 - Date: 2026-12-07
 
 ## Context

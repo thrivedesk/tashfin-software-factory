@@ -1,12 +1,12 @@
 # 2. One agent session per task
 
-- Status: accepted (in use since the first project)
+- Status: accepted (in use since the first product Tashfin built)
 - Date: 2026-12-07
 
 ## Context
 
 Workflow engines usually start each step as a fresh agent. That keeps steps independent, but every retry re-reads
-the repository and re-learns the task. In the first project most fix rounds were small; paying a cold start for each
+the repository and re-learns the task. On the first product Tashfin built, most fix rounds were small; paying a cold start for each
 made them the slowest part of a task.
 
 ## Decision

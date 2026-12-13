@@ -18,9 +18,9 @@ Open Claude Code in an empty folder (or your repository), paste this, and fill i
 ```text
 Install Tashfin Software Factory and use it to build my product.
 
-1. Install the CLI (needs Bun 1.3+ and git): git clone https://github.com/shamsbd71/tashfin-software-factory.git
-   ~/tashfin-software-factory, then in that folder run bun install and bun link. Run tashfin doctor and fix what it
-   reports.
+1. Install the CLI (needs Bun 1.3+ and git; macOS or Linux, Windows only through WSL): git clone
+   https://github.com/shamsbd71/tashfin-software-factory.git ~/tashfin-software-factory, then in that folder run
+   bun install and bun link. Run tashfin doctor and fix what it reports.
 2. Read ~/tashfin-software-factory/llms.txt, then follow the kickoff skill
    (~/tashfin-software-factory/plugin/skills/kickoff/SKILL.md) in this folder. Its agents are in
    ~/tashfin-software-factory/plugin/agents/: where it says to spawn one, spawn a subagent with that file's
@@ -40,10 +40,10 @@ Already have a plan (a spec, a superpowers plan, an issue list)? Replace step 2 
 [plugin](#start-with-one-prompt) installed, Claude finds the skills and agents itself. Want to see it work
 first? The [quick start](docs/quick-start.md) lands a tutorial task in a few minutes.
 
-> **Status: pre-alpha, private.** The core is extracted and runs on macOS and Linux (milestones M1 and M2): the
-> `tashfin` CLI, the queue, the launcher, the checks, the dashboard and the plugin's agents. Now: install, quick start
-> and the how-to docs (M4). See [ROADMAP.md](ROADMAP.md). Not yet on npm: install the release tarball or run it from a
-> checkout.
+> **Status: 0.1.0, pre-alpha.** It runs on macOS and Linux (Windows only through WSL): the `tashfin` CLI, the queue,
+> the launcher, the checks, the dashboard and the plugin's agents. Issues and pull requests are welcome. See
+> [ROADMAP.md](ROADMAP.md). Not on npm yet: install it from the GitHub release tarball or run it from a checkout.
+> What you need: [prerequisites](docs/quick-start.md#what-you-need).
 
 **New here?** The [quick start](docs/quick-start.md) takes about ten minutes and ends with a task landed by an
 agent; [the tutorial](docs/tutorial.md) builds a whole small plan.
@@ -97,7 +97,7 @@ Coding agents can now write most of a feature. Running them on a whole project i
 | "Done" is the agent's word | The **launcher is the trust boundary.** It re-runs the full set of checks itself on the commit that lands, and a **guard** rejects changes that weaken a check (skipped tests, silenced lints, edited CI or protected files). |
 | Every fix starts cold | **One agent session per task**, kept from plan to final review. A fix round costs minutes. |
 | Review is missing or self-graded | **Independent reviewers** with fresh context read the diff, tiered by risk: one combined reviewer for normal tasks, specialist lenses and a synthesizer for risky ones. |
-| Parallel runs collide | **Lanes** with atomic port claims, their own worktree and compose project, a warm build cache per lane, and CPU and disk rules. |
+| Parallel runs collide | **Lanes** with atomic port claims, their own worktree and compose project, a warm build cache per lane, and disk rules that decide when another lane may start (the Rust preset also caps each lane's build jobs at an even share of the CPUs). |
 | Long runs die quietly | The launcher **waits out usage limits and resumes the same session**; a **watchdog** restarts a stalled queue; every run leaves a full record on disk. |
 
 ## How it works
@@ -145,22 +145,23 @@ Read [How it works](docs/how-it-works.md) for each step, and the [glossary](docs
 
 ## Why another software factory?
 
-"Software factory" is already a crowded name (Factory AI, Mastra Factory, Warp Factories) and a crowded space:
-workflow engines such as Archon, agent platforms such as OpenHands, parallel-session managers such as Claude Squad,
-and the vendors' own cloud agents. Most of them answer one of two questions: *how do I describe an agent workflow?*
-or *how do I run many agent sessions side by side?*
+"Software factory" is already a crowded name (Factory AI, Mastra Factory, Warp Factories, Archon Software Factory)
+and a crowded space: workflow engines such as Archon, planning frameworks such as BMAD and Spec Kit, agent platforms
+such as OpenHands, parallel-session managers, and the vendors' own cloud agents. Several of them now cover parts of
+what Tashfin does: dependencies between tasks, merge gates, pausing at usage limits.
 
-Tashfin answers a narrower one: **how do I get a whole written plan to `main`, unattended, without trusting the
-agent's word?** That question drives four choices the others don't make together:
+Tashfin's focus is one question: **how do I get a whole written plan to `main`, unattended, on my own machine,
+without trusting the agent's word?** The parts that answer it, together in one open-source tool:
 
-1. the launcher, not the agent, decides what is green, and re-checks the exact commit that lands;
-2. a guard that blocks the agent from weakening a check to pass it;
-3. one session per task, so fixes keep their context;
-4. a dependency-aware backlog with lanes engineered for throughput on one machine.
+1. a planning team that writes the PRD and the plan, then a queue that builds it without a person in the loop;
+2. the launcher re-runs every check itself on the caught-up commit that lands, with no hosted CI needed;
+3. a guard that fails a change that weakens a check (skipped tests, silenced lints, edited CI);
+4. one session per task, so fixes keep their context, and it waits out usage limits in headless runs;
+5. lanes with their own ports, compose project and warm build cache on one machine.
 
-It is not a general workflow engine, not a hosted platform and not a chat front end. If you need those, use the
-tools that are built for them; [the comparison](docs/comparison.md) says which. The full argument is in
-[Why another software factory?](docs/why-another-factory.md).
+It is not a general workflow engine, not a hosted platform and not a chat front end, and it has real limits (Claude
+Code only, one machine, no issue intake). [The comparison](docs/comparison.md) says which tools fit other needs. The
+full argument is in [Why another software factory?](docs/why-another-factory.md).
 
 ## Start with one prompt
 
@@ -188,8 +189,8 @@ exists. There are prompts for an existing codebase and for adding work to a runn
 /plugin marketplace add shamsbd71/tashfin-software-factory
 /plugin install tashfin@tashfin
 
-# the CLI the queue runs on (Bun 1.3+): the release tarball, or a checkout with bun install && bun link
-bun add -g "$PWD/tashfin-<version>.tgz"
+# the CLI the queue runs on (Bun 1.3+): the GitHub release tarball, or a checkout with bun install && bun link
+bun add -g https://github.com/shamsbd71/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz
 cd <your project> && tashfin init
 tashfin doctor             # the machine and the project are ready, or what to fix
 tashfin queue --dry        # what runs first
@@ -207,13 +208,14 @@ the build live, until it says **Completed**. [The walkthrough](docs/walkthrough.
 ## The team and the lifecycle
 
 Tashfin brings a full SDLC, not just a build loop. Each role has one job, writes to known files, and knows what it
-may decide and what it must escalate.
+may decide and what it must escalate. During a run the builder does not call the planning agents: it decides by what
+they wrote (the PRD, the architecture, `plan/decisions.md`), or stops as `blocked` with `flow.decide: owner`.
 
 | Role | Who | Does |
 |---|---|---|
 | Owner | you | the goal, two approvals before the build, the decisions you keep (money, legal, credentials, brand) |
-| Product owner | agent | vision, personas, the PRD with testable acceptance, the release plan; answers product questions during the build |
-| CTO | agent | architecture, ADRs, coding standards, testing strategy, `AGENTS.md`, the plan and `tashfin.yaml`; answers technical questions |
+| Product owner | agent | vision, personas, the PRD with testable acceptance, the release plan; answers product questions when you ask it between runs |
+| CTO | agent | architecture, ADRs, coding standards, testing strategy, `AGENTS.md`, the plan and `tashfin.yaml`; answers technical questions between runs |
 | Builder | agent, one session per task | plans, builds, fixes and answers review for one task |
 | Reviewers | read-only agents | judge each commit through lenses tiered by risk |
 | Investigator | read-only agent | traces the root cause after repeated red rounds |
@@ -228,7 +230,7 @@ real, each closed by an end-to-end journey test. Details: [the lifecycle](docs/s
 
 ## The dashboard
 
-A live view on `http://localhost:7777`:
+A live view on `http://127.0.0.1:7777`:
 
 - **Is it really working?** The queue's heartbeat, Docker, disk, memory and pauses, and for each lane whether it is
   building, running checks, waiting for a usage limit to reset, or has gone quiet. All in plain words.
@@ -249,8 +251,8 @@ them unattended, each through the full check-and-review flow. Measured over thos
 building, 34% review and fixes, 11% the launcher's final check**.
 
 That history is why the design is opinionated: every rule here comes from a run that went wrong without it. The code
-was then extracted from those products (milestone M1): the core now holds no project's names or rules, and the
-that product's plan of 255 tasks, its 17 checks and its end-to-end map load on the core from its own config alone.
+was then extracted from those products: the core holds no project's names or rules, and that product's own plan and
+checks load on the core from its own config alone.
 
 Configuration is one file, `tashfin.yaml`, plus a `tashfin/` folder, written by the CTO agent (or started by
 `tashfin init`): [docs/design/configuration.md](docs/design/configuration.md); the plan format:
@@ -263,7 +265,7 @@ The repository. The release tarball ships the parts a user needs: `src/`, `prese
 
 ```
 README.md              this file
-ROADMAP.md             milestones from extraction to public release
+ROADMAP.md             what is done and what is planned
 CHANGELOG.md           what changed, per release
 CONTRIBUTING.md        how to work on Tashfin
 CODE_OF_CONDUCT.md     how we treat each other
@@ -273,8 +275,8 @@ GOVERNANCE.md          who decides what
 AGENTS.md, CLAUDE.md   rules for coding agents working on this repository
 docs/                  getting started, the problem and solution, how it works, the team, the lifecycle,
                        the dashboard, comparison, safety, licensing, design drafts, ADRs
-plugin/                the Claude Code plugin: the kickoff skill and the agents (product owner, CTO, builder,
-                       reviewer, investigator)
+plugin/                the Claude Code plugin: the kickoff and operate skills and the agents (product owner,
+                       CTO, builder, reviewer, investigator)
 .claude-plugin/        the marketplace entry that installs the plugin
 src/                   the CLI and core: init, plan, queue, run, gate, guard, rules, lanes, e2e, dashboard
 presets/               default checks per stack: Rust, Node/TypeScript, Python
@@ -286,29 +288,32 @@ tests/                 tests of the factory itself
 
 ## Safety
 
-Tashfin runs coding agents **with wide permissions on your machine** and can land code on your main branch. Read
-[the safety model](docs/safety-model.md) before you point it at anything you care about. The defaults: land as a
-pull request when the project has a remote, protected paths on, secrets files never read, and an optional
-[container sandbox](docs/sandbox.md) for each agent session.
+Tashfin runs coding agents **with your user's permissions on your machine** and can land code on your main branch.
+The guard, the launcher's final check and the review protect against an agent's mistakes and shortcuts. They do not
+protect against an agent that sets out to do harm. Read [the safety model](docs/safety-model.md) before you point it
+at anything you care about. The defaults: `tashfin init` writes `land.mode: pr` when the repository has a remote
+(else `main`), protected paths are on, and the agent is told never to read secrets files. The
+[container sandbox](docs/sandbox.md) is optional and **experimental** in 0.1.0: it narrows what the agent can reach,
+but it is not yet a hard security boundary.
+
+Tashfin runs the unmodified Claude Code CLI with your own login or API key. For unattended, team or commercial use,
+use an Anthropic API key; see [costs and usage limits](docs/costs-and-usage-limits.md#your-account-and-anthropics-terms).
 
 ## Roadmap
 
-| Milestone | What |
+| Release | What |
 |---|---|
-| **M0** | Docs, design and repository layout (done) |
-| **M1** | Extract the core; the CLI; the plugin's builder, reviewer and investigator; one config file; Node/TypeScript, Rust and Python presets (done) |
-| **M2** | Linux support, Docker optional, a test suite for the factory itself (done) |
-| **M3** | Proof: a new project built end to end on the extracted core (set aside: the products already built with Tashfin are the proof) |
-| **M4** | Install, quick start, tutorial, how-to docs; the launch checklist done (in progress) |
-| **M5** | Public release |
+| **0.1.0** | The first public release: the CLI, the queue, the launcher, the checks, the dashboard, the plugin; Node/TypeScript, Rust and Python presets |
+| **0.2.0** (planned) | Sandbox hardening; in pull-request mode, the queue waits for merges instead of ending |
+| **0.3.0** (planned) | A WordPress preset |
+| **0.4.0** (planned) | A Shopify preset |
 
 Details and exit criteria: [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 
-The repository is private while the core is extracted; contributions are by invitation until the public release.
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how we work, and the [code of conduct](CODE_OF_CONDUCT.md) applies to
-everyone.
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how we work, and the
+[code of conduct](CODE_OF_CONDUCT.md) applies to everyone.
 
 ## Licence
 

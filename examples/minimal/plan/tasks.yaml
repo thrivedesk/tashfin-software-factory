@@ -1,4 +1,4 @@
-# Draft example plan for milestone M1. See docs/design/task-format.md.
+# Example plan: two tasks for a small Node/TypeScript service. See docs/design/task-format.md.
 version: 1
 
 milestones:

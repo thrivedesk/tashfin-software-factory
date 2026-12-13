@@ -52,8 +52,10 @@ Format: the Tashfin task schema (`tashfin plan check` validates it).
 
 ## The factory config (`tashfin.yaml`)
 
-- Start from the stack's preset (`tashfin init --preset <stack>`), then make each check match a script the
-  repository really has (or the scaffold task adds).
+- Start from the stack's preset (`tashfin init --preset <stack>`: `node`, `python` or `rust`), then make each check
+  match a script the repository really has (or the scaffold task adds). For a stack without a preset, use
+  `preset: none` and list every check in `checks` (install, lint, tests, build), with guard patterns for that
+  stack's ways of skipping a test or silencing a lint.
 - Protect what agents must not change: CI config, `tashfin.yaml`, `tashfin/`, acceptance tests, the approved PRD.
 - Add guard patterns for the stack's ways of weakening a check, and rule packs for project rules that a regex or a
   path rule can enforce (for example "database queries only in the data layer").

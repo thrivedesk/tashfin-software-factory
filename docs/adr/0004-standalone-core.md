@@ -5,7 +5,7 @@
 
 ## Context
 
-Three ways to take Tashfin beyond its first project were considered:
+Three ways to take Tashfin beyond the first product it built were considered:
 
 - **A. Standalone:** extract the core into its own tool.
 - **B. On top of an existing workflow engine:** ship the flow as that engine's workflows, with the queue and lanes as

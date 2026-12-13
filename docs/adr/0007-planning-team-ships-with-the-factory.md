@@ -1,13 +1,13 @@
 # 7. The planning team and the lifecycle ship with the factory
 
-- Status: accepted (used on both products built so far)
+- Status: accepted (used on the several complete products built so far)
 - Date: 2026-12-07
 
 ## Context
 
-A queue is only as good as its plan. On both products Tashfin built, a product owner agent and a CTO agent wrote the
-PRD, the architecture, the SDLC docs and the plan before the queue started, and answered questions during the build,
-so the owner was asked only about money, legal, credentials and the brand. A factory that ships only the queue leaves
+A queue is only as good as its plan. On the several complete products Tashfin built, a product owner agent and a CTO
+agent wrote the PRD, the architecture, the SDLC docs and the plan before the queue started, and answered questions
+between runs, so the owner was asked only about money, legal, credentials and the brand. A factory that ships only the queue leaves
 every user to reinvent that.
 
 ## Decision

@@ -14,7 +14,7 @@ chat and events.
 
 ## Reporting
 
-Report unacceptable behaviour to the maintainers by email: CONDUCT_CONTACT_EMAIL. Do not report it in a public
+Report unacceptable behaviour to the maintainers by email: [help@thrivedesk.com](mailto:help@thrivedesk.com). Do not report it in a public
 issue. Reports are handled confidentially. The maintainers are listed in [GOVERNANCE.md](GOVERNANCE.md).
 
 Maintainers follow the Contributor Covenant's enforcement guidelines: correction, warning, temporary ban and

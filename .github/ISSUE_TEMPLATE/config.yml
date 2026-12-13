@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security problem
-    url: https://github.com/shamsbd71/tashfin-software-factory/security/advisories/new
+    url: https://github.com/thrivedesk/tashfin-software-factory/security/advisories/new
     about: Report vulnerabilities privately, never in a public issue.
   - name: Question
-    url: https://github.com/shamsbd71/tashfin-software-factory/blob/main/SUPPORT.md
+    url: https://github.com/thrivedesk/tashfin-software-factory/blob/main/SUPPORT.md
     about: Where to ask how to do something.

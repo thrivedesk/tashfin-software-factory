@@ -19,13 +19,13 @@ This is the one prerequisites list; other pages link here.
 
 ```bash
 # from the GitHub release tarball
-bun add -g https://github.com/shamsbd71/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz
+bun add -g https://github.com/thrivedesk/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz
 
 # or download it first, then give Bun its absolute path
 bun add -g "$PWD/tashfin-0.1.0.tgz"
 
 # or from a checkout
-git clone https://github.com/shamsbd71/tashfin-software-factory.git
+git clone https://github.com/thrivedesk/tashfin-software-factory.git
 cd tashfin-software-factory && bun install && bun link
 
 tashfin --version
@@ -39,7 +39,7 @@ The Claude Code plugin (the kickoff, the planning team and the `operate` skill) 
 Tashfin for you:
 
 ```text
-/plugin marketplace add shamsbd71/tashfin-software-factory
+/plugin marketplace add thrivedesk/tashfin-software-factory
 /plugin install tashfin@tashfin
 ```
 

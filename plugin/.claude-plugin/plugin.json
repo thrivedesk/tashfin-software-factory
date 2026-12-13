@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "description": "Tashfin Software Factory: a planning team (product owner, CTO), a kickoff that turns your goal into a PRD, architecture, build plan and tashfin.yaml, and the builder, reviewer and investigator agents the Tashfin queue runs.",
   "author": {
-    "name": "shamsbd71",
-    "url": "https://github.com/shamsbd71"
+    "name": "ThriveDesk",
+    "url": "https://github.com/thrivedesk"
   },
-  "homepage": "https://github.com/shamsbd71/tashfin-software-factory",
-  "repository": "https://github.com/shamsbd71/tashfin-software-factory",
+  "homepage": "https://github.com/thrivedesk/tashfin-software-factory",
+  "repository": "https://github.com/thrivedesk/tashfin-software-factory",
   "keywords": [
     "software-factory",
     "sdlc",

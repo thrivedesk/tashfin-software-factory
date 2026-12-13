@@ -19,7 +19,7 @@ Open Claude Code in an empty folder (or your repository), paste this, and fill i
 Install Tashfin Software Factory and use it to build my product.
 
 1. Install the CLI (needs Bun 1.3+ and git; macOS or Linux, Windows only through WSL): git clone
-   https://github.com/shamsbd71/tashfin-software-factory.git ~/tashfin-software-factory, then in that folder run
+   https://github.com/thrivedesk/tashfin-software-factory.git ~/tashfin-software-factory, then in that folder run
    bun install and bun link. Run tashfin doctor and fix what it reports.
 2. Read ~/tashfin-software-factory/llms.txt, then follow the kickoff skill
    (~/tashfin-software-factory/plugin/skills/kickoff/SKILL.md) in this folder. Its agents are in
@@ -186,11 +186,11 @@ exists. There are prompts for an existing codebase and for adding work to a runn
 
 ```bash
 # Claude Code
-/plugin marketplace add shamsbd71/tashfin-software-factory
+/plugin marketplace add thrivedesk/tashfin-software-factory
 /plugin install tashfin@tashfin
 
 # the CLI the queue runs on (Bun 1.3+): the GitHub release tarball, or a checkout with bun install && bun link
-bun add -g https://github.com/shamsbd71/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz
+bun add -g https://github.com/thrivedesk/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz
 cd <your project> && tashfin init
 tashfin doctor             # the machine and the project are ready, or what to fix
 tashfin queue --dry        # what runs first

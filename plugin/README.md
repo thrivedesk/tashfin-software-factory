@@ -3,7 +3,7 @@
 The agents and skills a project gets when it installs Tashfin.
 
 ```bash
-/plugin marketplace add shamsbd71/tashfin-software-factory
+/plugin marketplace add thrivedesk/tashfin-software-factory
 /plugin install tashfin@tashfin
 ```
 

@@ -32,7 +32,7 @@ checks:
 # The ${o.preset} preset brings its checks (tashfin gate --list); add yours here, or replace them with \`checks:\`.
 checks_extra: []
 `;
-  return `# Tashfin configuration. Reference: https://github.com/shamsbd71/tashfin-software-factory/blob/main/docs/design/configuration.md
+  return `# Tashfin configuration. Reference: https://github.com/thrivedesk/tashfin-software-factory/blob/main/docs/design/configuration.md
 version: 1
 
 project:
@@ -71,7 +71,7 @@ guard:
 `;
 }
 
-const PLAN = `# The build plan. Format: https://github.com/shamsbd71/tashfin-software-factory/blob/main/docs/design/task-format.md
+const PLAN = `# The build plan. Format: https://github.com/thrivedesk/tashfin-software-factory/blob/main/docs/design/task-format.md
 # Ask your agent to fill it with the kickoff skill, or write tasks by hand. Tasks build in list order.
 version: 1
 

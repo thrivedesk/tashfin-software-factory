@@ -32,5 +32,5 @@ The first public release.
   checks every doc link and command.
 - macOS and Linux; Windows through WSL.
 
-[Unreleased]: https://github.com/shamsbd71/tashfin-software-factory/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/shamsbd71/tashfin-software-factory/releases/tag/v0.1.0
+[Unreleased]: https://github.com/thrivedesk/tashfin-software-factory/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/thrivedesk/tashfin-software-factory/releases/tag/v0.1.0

@@ -39,7 +39,7 @@ Requirements: macOS or Linux (Windows only through WSL), [Bun](https://bun.sh) 1
 projects that use compose. The full list: [prerequisites](docs/quick-start.md#what-you-need).
 
 ```bash
-git clone https://github.com/shamsbd71/tashfin-software-factory.git
+git clone https://github.com/thrivedesk/tashfin-software-factory.git
 cd tashfin-software-factory
 bun install
 bunx tsc --noEmit        # types

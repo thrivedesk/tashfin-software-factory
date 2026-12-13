@@ -5,8 +5,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shamsbd71/tashfin-software-factory.git"
+    "url": "git+https://github.com/thrivedesk/tashfin-software-factory.git"
   },
+  "homepage": "https://github.com/thrivedesk/tashfin-software-factory#readme",
+  "bugs": {
+    "url": "https://github.com/thrivedesk/tashfin-software-factory/issues"
+  },
+  "author": "ThriveDesk <help@thrivedesk.com>",
   "keywords": [
     "coding-agents",
     "claude-code",

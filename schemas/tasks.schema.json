@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/shamsbd71/tashfin-software-factory/schemas/tasks.schema.json",
+  "$id": "https://github.com/thrivedesk/tashfin-software-factory/schemas/tasks.schema.json",
   "title": "Tashfin plan",
   "description": "The task file the queue builds from. See docs/design/task-format.md.",
   "type": "object",

@@ -10,5 +10,5 @@ test('the CLI, the plugin and the changelog name the same version', () => {
   expect(read('plugin/.claude-plugin/plugin.json').version).toBe(version);
   const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
   expect(changelog).toContain(`## [${version}]`);
-  expect(changelog).toContain(`[${version}]: https://github.com/shamsbd71/tashfin-software-factory/`);
+  expect(changelog).toContain(`[${version}]: https://github.com/thrivedesk/tashfin-software-factory/`);
 });

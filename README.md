@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/thrivedesk/tashfin-software-factory/releases"><img alt="Release" src="https://img.shields.io/github/v/release/thrivedesk/tashfin-software-factory?include_prereleases&sort=semver&label=release&color=14b8a6"></a>
+  <a href="https://github.com/thrivedesk/tashfin-software-factory/releases"><img alt="Release" src="https://img.shields.io/github/v/release/thrivedesk/tashfin-software-factory?display_name=tag&include_prereleases&label=release&color=14b8a6"></a>
   <a href="https://github.com/thrivedesk/tashfin-software-factory/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thrivedesk/tashfin-software-factory/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
   <img alt="macOS, Linux, WSL" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux%20%7C%20WSL-lightgrey">

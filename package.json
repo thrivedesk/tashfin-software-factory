@@ -1,6 +1,6 @@
 {
   "name": "tashfin",
-  "version": "0.1.0-dev",
+  "version": "0.1.0",
   "description": "Tashfin Software Factory: builds a written plan into landed, checked and reviewed code with coding agents.",
   "license": "MIT",
   "repository": {

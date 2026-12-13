@@ -7,7 +7,7 @@
  *   bun run release --publish     # also creates the GitHub release with the tarball (gh, signed in)
  */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..');
@@ -31,9 +31,18 @@ if (run(['bun', join(root, 'scripts', 'ci.ts')]).code !== 0) fail('local CI is r
 if (run(['bun', 'pm', 'pack', '--destination', 'dist', '--quiet'], true).code !== 0) fail('bun pm pack failed');
 const tgz = join('dist', `tashfin-${version}.tgz`);
 const sha = createHash('sha256').update(readFileSync(join(root, tgz))).digest('hex');
-console.log(`release: ${tgz}\nrelease: sha256 ${sha}`);
+const sums = join('dist', 'SHA256SUMS');
+writeFileSync(join(root, sums), `${sha}  tashfin-${version}.tgz\n`);
+console.log(`release: ${tgz}\nrelease: sha256 ${sha} (also in ${sums})`);
 
-const publish = ['gh', 'release', 'create', tag, tgz, '--title', tag, '--generate-notes', '--verify-tag'];
+// The release notes are this version's section of CHANGELOG.md.
+const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
+const section = changelog.split(/^## /m).find((s) => s.startsWith(`[${version}]`));
+if (!section) fail(`CHANGELOG.md has no "## [${version}]" section`);
+const notes = join('dist', 'NOTES.md');
+writeFileSync(join(root, notes), section!.split('\n').slice(1).join('\n').trim() + '\n');
+
+const publish = ['gh', 'release', 'create', tag, tgz, sums, '--title', tag, '--notes-file', notes, '--verify-tag'];
 if (!process.argv.includes('--publish')) {
   console.log(`release: to publish, push the tag (git push origin ${tag}) and run: bun run release --publish`);
   process.exit(0);

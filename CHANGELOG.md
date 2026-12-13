@@ -2,45 +2,35 @@
 
 All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
-[Semantic Versioning](https://semver.org/).
+[Semantic Versioning](https://semver.org/). While the version is 0.x, a minor release (0.2.0) may change commands
+or configuration; the changelog says how to move over. Patch releases (0.1.1) only fix.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
+The first public release.
+
 ### Added
 
-- Milestone M0: README, docs (problem and solution, benefits, why another factory, how it works, comparison, safety
-  model, glossary), design drafts for `tashfin.yaml` and the plan with JSON Schemas, a minimal example, architecture
-  decision records 1 to 6, roadmap, launch checklist, and community files (contributing, code of conduct, security,
-  support, governance, issue and pull request templates).
-- Getting started with one kickoff prompt; the team; the lifecycle (SDLC); the dashboard; licensing options;
-  ADRs 7 to 9.
-- The Claude Code plugin's first drafts: the `kickoff` skill and the `product-owner` and `cto` agents, with a
-  marketplace entry.
-- MIT licence (ADR 9).
-- Milestone M1, the core: the `tashfin` CLI (`init`, `plan`, `gate`, `run`, `approve`, `runs`, `queue`, `dashboard`);
-  the plan format with milestones, checks and briefs; checks by stage with fast and full modes, caches, locks and
-  required tools; the guard (protected paths, forbidden added patterns, config that only grows stricter, secrets
-  files) and rule packs; lanes with worktrees, atomic port claims, per-lane environment and disk sweeps; the launcher
-  (one agent session per task, usage-limit waits, the final check on the commit that lands, landing on `main` or as a
-  pull request, the plan gate); the queue (ready tasks, retries, adoption after a restart, pause, resume, stop,
-  milestone allow-lists) and its watchdog; end-to-end spec selection from a map; the dashboard with per-task reports.
-- Milestone M2: Linux alongside macOS (disk, swap and keep-awake per system) and CI on both; `tashfin start`,
-  `status`, `wait` and `stop` (the queue and the dashboard in one command, one-line status with exit codes an agent
-  can wait on), and the dashboard's Completed and Finished states; the optional container sandbox for agent sessions
-  and the final check (read-only git directory, a private env file, git admin files checked after each session); the
-  plugin's `operate` skill, the reference for agents (`docs/agents/`), `llms.txt` and the walkthrough from a plan to
-  Completed.
-- Milestone M4 (in progress): the CLI installs with `bun add -g` from its packed tarball and runs itself through the
-  Bun that runs it; `tashfin doctor` (the machine and the project, with the fix for each failure);
-  `tashfin init --example <name>` and the tutorial project; each run's cost estimate in `final.json` and
-  `tashfin runs`; the quick start, the tutorial and how-to pages (writing tasks, configuring checks, reading the
-  dashboard, costs and usage limits, troubleshooting) with a test that checks every doc link and command; a release
-  workflow that attaches the tarball to a GitHub release on a version tag; `bun run ci` and `bun run release`, the
-  same steps run locally, while GitHub Actions are paused for the private repository.
-- Presets for Rust, Node/TypeScript and Python; the `rust-react` example; the builder, reviewer and investigator
-  agents with project prompt files and extra lenses; tests for every module on temporary repositories with a fake
-  agent.
+- The `tashfin` CLI: `init` (detects the stack, writes a starting config and plan), `doctor` (checks the machine and
+  the project and names the fix for each problem), `plan` (check, status, next, brief, milestones), `gate` (every
+  check, by stage, fast or full), `run` (one task in its own worktree and agent session), `approve`, `runs`, `queue`
+  (builds the plan unattended in parallel lanes, with retries, pause, resume and stop), `start`, `status`, `wait` and
+  `stop` (the queue and the dashboard in the background, with exit codes an agent can wait on), and `dashboard`.
+- The launcher re-runs every check on the exact commit that lands, after catching up with the base branch, and lands
+  on `main` or as a pull request.
+- The guard: protected paths, forbidden added patterns (skipped tests, silenced lints), config that only grows
+  stricter, secrets files, and conflicts with the base. It fails closed when git cannot answer.
+- Lanes with their own worktree, ports, environment and disk limits; waiting out Claude usage limits and resuming
+  the same session.
+- Presets for Node/TypeScript, Python and Rust; examples (`minimal`, `rust-react`, `tutorial`, `sandbox`).
+- A Claude Code plugin: the `kickoff` skill (from an idea to a plan, with the product owner and CTO agents) and the
+  `operate` skill (from an existing plan to a running build); the builder, reviewer and investigator agents.
+- The container sandbox for agent sessions, **experimental** in this release (see `docs/sandbox.md`).
+- Docs: quick start, tutorial, how-to pages, a reference for agents (`docs/agents/`), `llms.txt`, and a test that
+  checks every doc link and command.
+- macOS and Linux; Windows through WSL.
 
-### Fixed
-
-- `tashfin gate --list` reported a check whose `when_contains` did not match as applying.
+[Unreleased]: https://github.com/shamsbd71/tashfin-software-factory/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/shamsbd71/tashfin-software-factory/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 /**
  * `tashfin queue`: builds the plan's tasks in list order, unattended, up to `lanes.max` at once. Each task is a
- * `tashfin run <ID> --decide auto` child process with its own worktree, port block and lane; the launcher lands them
+ * `tashfin run <ID>` child process (with the project's `flow.decide`) with its own worktree, port block and lane; the launcher lands them
  * one at a time, each only after catching up with the base branch and passing the full gate on it.
  *
  * A task that does not land is retried once, at its place in the list, with the reason as guidance; then the queue
@@ -110,6 +110,11 @@ export function startable(o: {
   });
 }
 
+/** The `tashfin run` arguments of a queued task: the queue's land mode and the project's `flow.decide`. */
+export function runArgs(id: string, land: 'pr' | 'main', decide: 'auto' | 'owner', thorough: boolean): string[] {
+  return ['run', id, '--land', land, '--decide', decide, ...(thorough ? ['--thorough'] : [])];
+}
+
 /** The disk decision for the next start: what one more lane needs and whether the disk holds it. */
 export function laneBudget(o: { free: number; running: number; minFree: number; footprint: number }) {
   const need = o.running === 0 ? o.minFree : o.minFree + o.footprint;
@@ -118,6 +123,7 @@ export function laneBudget(o: { free: number; running: number; minFree: number; 
 
 export async function queue(cfg: Config, state: string, o: QueueOptions = {}): Promise<number> {
   setShDefaults({ timeoutMs: 5 * 60_000, killSignal: 'SIGKILL' });
+  if (o.land && !['pr', 'main'].includes(o.land)) throw new Error('The queue lands what it builds: --land must be pr or main.');
   const land = o.land ?? (cfg.land.mode === 'none' ? undefined : cfg.land.mode);
   if (!land) throw new Error('The queue lands what it builds: set land.mode to pr or main, or pass --land pr|main.');
   const remote = hasRemote(cfg.root);
@@ -246,7 +252,7 @@ export async function queue(cfg: Config, state: string, o: QueueOptions = {}): P
     save();
     started++;
     log('task.start', { task: t.id, attempts, lane: lanes.size + 1, lanes: LANES });
-    const args = [...selfCommand(), 'run', t.id, '--land', land!, '--decide', 'auto', ...(thorough ? ['--thorough'] : [])];
+    const args = [...selfCommand(), ...runArgs(t.id, land!, cfg.flow.decide, thorough)];
     if (prev?.reason) args.push('--guidance', `The previous attempt ended without landing: ${prev.reason.slice(0, 3000)}`);
     const proc = Bun.spawn(args, { cwd: cfg.root, stdout: 'inherit', stderr: 'inherit', env: { ...process.env, TASHFIN_LANES: String(LANES) } });
     lanes.set(

@@ -5,7 +5,7 @@ import { fromObject } from '../src/config/load.ts';
 import { must } from '../src/core/sh.ts';
 import { readLedger } from '../src/core/ledger.ts';
 import { checkPlan } from '../src/plan/plan.ts';
-import { control, laneBudget, MAX_ATTEMPTS, queue, readPause, startable } from '../src/queue/queue.ts';
+import { control, laneBudget, MAX_ATTEMPTS, queue, readPause, runArgs, startable } from '../src/queue/queue.ts';
 import { COOLDOWN_MS, decide, GRACE_MS, launchCommand, STALE_MS } from '../src/queue/watchdog.ts';
 import { tempDir, tempRepo } from './helpers.ts';
 
@@ -61,6 +61,11 @@ describe('watchdog', () => {
   });
 });
 
+test("a queued run carries the project's decide setting", () => {
+  expect(runArgs('T-1', 'pr', 'owner', false)).toEqual(['run', 'T-1', '--land', 'pr', '--decide', 'owner']);
+  expect(runArgs('T-2', 'main', 'auto', true)).toEqual(['run', 'T-2', '--land', 'main', '--decide', 'auto', '--thorough']);
+});
+
 describe('queue', () => {
   beforeAll(() => {
     process.env.TASHFIN_AGENT_CMD = `bun ${FAKE}`;
@@ -107,5 +112,6 @@ describe('queue', () => {
     const cfg = fromObject({ version: 1, project: { name: 'q' }, land: { mode: 'none' } }, root);
     await expect(queue(cfg, tempDir(), {})).rejects.toThrow(/lands what it builds/);
     await expect(queue(cfg, tempDir(), { land: 'pr' })).rejects.toThrow(/needs a git remote/);
+    await expect(queue(cfg, tempDir(), { land: 'none' as any })).rejects.toThrow(/must be pr or main/);
   });
 });

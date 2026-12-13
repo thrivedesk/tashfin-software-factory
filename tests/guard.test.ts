@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fromObject } from '../src/config/load.ts';
 import { guard } from '../src/guard/guard.ts';
 import { must } from '../src/core/sh.ts';
@@ -92,4 +94,18 @@ test('a file name with pathspec magic is diffed literally', () => {
   const node = fromObject({ version: 1, project: { name: 'x' }, preset: 'node' }, '/x');
   const { root, sha } = branch({ ':(glob)x.test.ts': "test.only('x', () => {});\n" });
   expect(guard({ cwd: root, base: 'main', sha, cfg: node }).fails.some((f) => f.startsWith(':(glob)x.test.ts:1'))).toBe(true);
+});
+
+describe('guard: fails closed when git cannot answer', () => {
+  const node = fromObject({ version: 1, project: { name: 'x' }, preset: 'node' }, '/x');
+  test('an unknown base fails instead of judging an empty diff', () => {
+    const { root, sha } = branch({ 'src/a.test.ts': "test.only('x', () => {});\n" });
+    expect(guard({ cwd: root, base: 'no-such-branch', sha, cfg: node }).fails).toEqual([expect.stringMatching(/fails closed/)]);
+  });
+  test('a missing object fails instead of hiding a forbidden line', () => {
+    const { root, sha } = branch({ 'src/a.test.ts': "test.only('x', () => {});\n" });
+    const blob = must(['git', 'rev-parse', `${sha}:src/a.test.ts`], { cwd: root });
+    rmSync(join(root, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+    expect(guard({ cwd: root, base: 'main', sha, cfg: node }).fails).toEqual([expect.stringMatching(/fails closed/)]);
+  });
 });

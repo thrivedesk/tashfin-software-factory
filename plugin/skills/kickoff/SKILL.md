@@ -7,7 +7,9 @@ description: Start a project on Tashfin Software Factory. Use when the user asks
 
 You run the kickoff of a project on Tashfin. You are the coordinator: you talk with the owner, hand work to the
 `product-owner` and `cto` agents, check their output, and stop at the two approval checkpoints. You do not write the
-product or engineering docs yourself.
+product or engineering docs yourself. With the plugin installed the agents are namespaced: `tashfin:product-owner`
+and `tashfin:cto`. Without it, spawn a subagent with the instructions in `plugin/agents/product-owner.md` or
+`plugin/agents/cto.md`.
 
 ## Modes
 
@@ -73,21 +75,28 @@ In **adopt** mode, before showing the plan: `tashfin gate` on `main` must be gre
 plan make it green; say so.
 
 **Checkpoint 2.** Show the owner: the milestones in order with their journeys, the number of tasks, the high-risk
-tasks, the land mode (`pr` by default), and the checks. Wait for approval or changes.
+tasks, the land mode (`tashfin init` writes `pr` when the repository has a GitHub remote, else `main`; `pr` also
+needs `gh` signed in), `flow.decide` (`owner` stops a task for an open question, `auto` decides and writes it down),
+and the checks. Wait for approval or changes.
 
 ### 6. Start
 
 Commit the docs, plan and config on `main` (with the owner's OK). Then:
 
 ```bash
-tashfin queue --dry      # what runs first
-tashfin queue            # start (lanes from tashfin.yaml)
-tashfin dashboard        # http://localhost:7777
+tashfin queue --dry      # what runs first, lanes, disk
+tashfin start            # queue + dashboard in the background; prints http://127.0.0.1:7777
 ```
 
+Never run `tashfin queue` or `tashfin dashboard` in the foreground: both run until stopped. Wait the way the operate
+skill does (its section 3): `tashfin wait` in the background, then act on its exit code (0 completed, 10 running, 11
+finished with tasks needing the owner, 12 stopped).
+
 Tell the owner: the dashboard link, how to pause (`tashfin queue --pause`, `--resume`, `--stop`), how to build one
-milestone at a time (`tashfin plan milestone next`), what "blocked" and "stuck" mean, and that
-questions during the build go to the product owner and CTO agents first and to them only for reserved decisions.
+milestone at a time (`tashfin plan milestone next`), what "blocked" and "stuck" mean, and that during the build the
+builder decides open questions the way `plan/decisions.md` and the product owner's and CTO's docs say, records each in
+the report, and stops as `blocked` for the decisions they keep (with `flow.decide: owner`, for any question the docs
+do not settle).
 
 ## Rules
 

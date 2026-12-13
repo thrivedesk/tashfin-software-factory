@@ -47,20 +47,36 @@ export function testRegions(lines: string[], open: RegExp): [number, number][] {
  * Checks the change from `base` to `sha` (committed), or, without `sha`, the working tree against the merge base
  * (tracked changes plus untracked files: `tashfin gate --fast`).
  */
+/** Thrown when git cannot answer the guard: the guard then fails, because it judged nothing. */
+class GitFailed extends Error {}
+
 export function guard(o: { cwd: string; base: string; sha?: string; cfg: Pick<Config, 'guard'> }): GuardResult {
+  try {
+    return judge(o);
+  } catch (e) {
+    if (!(e instanceof GitFailed)) throw e;
+    return { fails: [`The guard could not read the change (${e.message}), so it judged nothing: the guard fails closed`], warns: [] };
+  }
+}
+
+function judge(o: { cwd: string; base: string; sha?: string; cfg: Pick<Config, 'guard'> }): GuardResult {
   const g = o.cfg.guard;
   const fails: string[] = [];
   const warns: string[] = [];
   // Repository attributes must not change what the guard sees: no textconv, no external diff, binary as text.
   // File names are literal pathspecs: a name such as ":(glob)**" must not widen or empty the diff it asks for.
-  const git = (args: string[]) =>
-    sh(['git', '-c', 'core.quotePath=false', '-c', 'core.attributesFile=/dev/null', ...args], { cwd: o.cwd, timeoutMs: 120_000, env: { GIT_LITERAL_PATHSPECS: '1' } });
+  // Any other exit code than the expected ones fails the guard: an empty answer must never read as "clean".
+  const git = (args: string[], ok: number[] = [0]) => {
+    const r = sh(['git', '-c', 'core.quotePath=false', '-c', 'core.attributesFile=/dev/null', ...args], { cwd: o.cwd, timeoutMs: 120_000, env: { GIT_LITERAL_PATHSPECS: '1' } });
+    if (!ok.includes(r.code)) throw new GitFailed(`git ${args[0]} exited ${r.code}`);
+    return r;
+  };
   const DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--no-renames'];
   const rules = g.forbid_added.map((r: ForbidRule) => ({ ...r, re: new RegExp(r.pattern), near: r.unless_near ? new RegExp(r.unless_near) : undefined }));
   const testOpen = g.test_region ? new RegExp(g.test_region) : undefined;
 
   // NUL-separated status and names: no quoting, renames as delete + add, so both paths are judged.
-  const range = o.sha ? [`${o.base}...${o.sha}`] : [git(['merge-base', o.base, 'HEAD']).out.trim() || o.base];
+  const range = o.sha ? [`${o.base}...${o.sha}`] : [git(['merge-base', o.base, 'HEAD'], [0, 1]).out.trim() || o.base];
   const status = git([...DIFF, '--name-status', '-z', ...range]).out.split('\0');
   const names: string[] = [];
   const added = new Set<string>();
@@ -144,7 +160,7 @@ export function guard(o: { cwd: string; base: string; sha?: string; cfg: Pick<Co
   for (const f of untracked) post(f).forEach((l, i) => check(f, i + 1, l));
 
   if (o.sha) {
-    const mt = git(['merge-tree', '--write-tree', '--name-only', '--no-messages', o.base, o.sha]);
+    const mt = git(['merge-tree', '--write-tree', '--name-only', '--no-messages', o.base, o.sha], [0, 1]);
     if (mt.code === 1) fails.push(`Conflicts with ${o.base}: ${mt.out.split('\n').slice(1).filter(Boolean).join(', ') || 'see git merge-tree'}; merge ${o.base} into the branch and resolve them`);
   }
   return { fails, warns };

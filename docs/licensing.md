@@ -1,6 +1,6 @@
 # Licensing
 
-Tashfin Software Factory is released under the **[MIT licence](../LICENSE)** (owner's decision, 2026-12-07;
+Tashfin Software Factory is released by [ThriveDesk](https://github.com/thrivedesk) under the **[MIT licence](../LICENSE)**, copyright ThriveDesk (owner's decision, 2026-12-07;
 [ADR 9](adr/0009-licence-model.md)).
 
 ## What that means

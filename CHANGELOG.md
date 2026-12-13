@@ -7,7 +7,7 @@ or configuration; the changelog says how to move over. Patch releases (0.1.1) on
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-15
+## [0.1.0] - 2026-12-13
 
 The first public release.
 

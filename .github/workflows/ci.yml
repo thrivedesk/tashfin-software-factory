@@ -1,10 +1,8 @@
 name: ci
 
-# Paused while the repository is private (Actions minutes): runs only when started by hand. Run `bun run ci` on
-# macOS and Linux instead. When the repository goes public, put back:
-#   push: { branches: [main] }
-#   pull_request:
 on:
+  push: { branches: [main] }
+  pull_request:
   workflow_dispatch:
 
 permissions:

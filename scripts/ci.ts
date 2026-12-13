@@ -1,6 +1,5 @@
 /**
- * Local CI: what the GitHub workflow runs, on this machine. GitHub Actions are paused while the repository is private
- * (see .github/workflows/ci.yml); run this on macOS and on Linux before pushing.
+ * Local CI: what the GitHub workflow (.github/workflows/ci.yml) runs, on this machine. Run it before pushing.
  *
  *   bun run ci
  */

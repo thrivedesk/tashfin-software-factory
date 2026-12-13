@@ -1,6 +1,6 @@
 /**
- * Local release: what the GitHub release workflow does, from this machine. GitHub Actions are paused while the
- * repository is private (see .github/workflows/release.yml).
+ * The release steps, shared by the release workflow (.github/workflows/release.yml, on a pushed v* tag) and a
+ * maintainer's machine.
  *
  *   git tag v<version>            # the version in package.json, on a clean, committed HEAD
  *   bun run release               # local CI, then the tarball in dist/ with its SHA-256

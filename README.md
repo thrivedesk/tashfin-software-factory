@@ -1,7 +1,35 @@
-# Tashfin Software Factory
+<p align="center">
+  <img src="docs/assets/logo.svg" width="112" alt="Tashfin logo">
+</p>
 
-**Tell your agent what you want. Tashfin plans it, builds it, checks it, reviews it and lands it: one task after
-another, unattended, on your own machine.**
+<h1 align="center">Tashfin Software Factory</h1>
+
+<p align="center">
+  <strong>Tell your agent what you want. Tashfin plans it, builds it, checks it, reviews it and lands it:<br>
+  one task after another, unattended, on your own machine.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/thrivedesk/tashfin-software-factory/releases"><img alt="Release" src="https://img.shields.io/github/v/release/thrivedesk/tashfin-software-factory?include_prereleases&label=release&color=14b8a6"></a>
+  <a href="https://github.com/thrivedesk/tashfin-software-factory/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thrivedesk/tashfin-software-factory/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  <img alt="macOS, Linux, WSL" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux%20%7C%20WSL-lightgrey">
+  <br>
+  <a href="https://claude.com/claude-code"><img alt="Built for Claude Code" src="https://img.shields.io/badge/built%20for-Claude%20Code-D97757?logo=claude&logoColor=white"></a>
+  <a href="https://bun.sh"><img alt="Bun 1.3+" src="https://img.shields.io/badge/Bun-1.3%2B-000000?logo=bun&logoColor=white"></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white">
+  <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-brightgreen">
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center"><strong>170+</strong><br><sub>tasks landed on one product</sub></td>
+    <td align="center"><strong>5</strong><br><sub>agents</sub></td>
+    <td align="center"><strong>3</strong><br><sub>stack presets, 2 more coming</sub></td>
+    <td align="center"><strong>0</strong><br><sub>runtime dependencies</sub></td>
+    <td align="center"><strong>100+</strong><br><sub>tests on real git repositories</sub></td>
+  </tr>
+</table>
 
 Tashfin is an open-source software factory for [Claude Code](https://claude.com/claude-code). You start with one prompt to your
 agent. A planning team of agents (a product owner and a CTO) interviews you, writes the product and engineering docs,
@@ -58,6 +86,7 @@ agent; [the tutorial](docs/tutorial.md) builds a whole small plan.
 - [How it works](#how-it-works)
 - [Benefits](#benefits)
 - [Why another software factory?](#why-another-software-factory)
+- [Stacks](#stacks)
 - [Start with one prompt](#start-with-one-prompt)
 - [Already have a plan?](#already-have-a-plan)
 - [The team and the lifecycle](#the-team-and-the-lifecycle)
@@ -162,6 +191,22 @@ without trusting the agent's word?** The parts that answer it, together in one o
 It is not a general workflow engine, not a hosted platform and not a chat front end, and it has real limits (Claude
 Code only, one machine, no issue intake). [The comparison](docs/comparison.md) says which tools fit other needs. The
 full argument is in [Why another software factory?](docs/why-another-factory.md).
+
+## Stacks
+
+A preset gives a project its checks and guard rules in one line of `tashfin.yaml`; `tashfin init` picks it for you.
+Any other stack works with `preset: none` and your own checks.
+
+| Stack | Preset | Checks out of the box | Status |
+|---|---|---|---|
+| <img src="https://cdn.simpleicons.org/typescript" width="16" alt=""> Node / TypeScript | `node` | `npm ci`, lint, typecheck, unit tests, build | ✅ available |
+| <img src="https://cdn.simpleicons.org/python" width="16" alt=""> Python | `python` | `ruff check`, `ruff format --check`, `pytest` | ✅ available |
+| <img src="https://cdn.simpleicons.org/rust/000000" width="16" alt=""> Rust | `rust` | `cargo fmt`, `clippy -D warnings`, `cargo nextest`, `cargo deny` | ✅ available |
+| <img src="https://cdn.simpleicons.org/wordpress" width="16" alt=""> WordPress plugins | `wordpress` | PHPCS with WordPress standards, PHPStan, PHPUnit on wp-env, Plugin Check | 🗓️ v0.3.0 |
+| <img src="https://cdn.simpleicons.org/shopify" width="16" alt=""> Shopify apps and themes | `shopify-app`, `shopify-theme` | app config validation, app security check, Theme Check | 🗓️ v0.4.0 |
+| Anything else | `none` | the checks you list in `tashfin.yaml` | ✅ available |
+
+Works with Docker Compose services, Playwright end-to-end tests, git worktrees and GitHub pull requests.
 
 ## Start with one prompt
 
@@ -317,4 +362,5 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explain
 
 ## Licence
 
-[MIT](LICENSE). Free for any use, commercial included. The licence covers the code, not the Tashfin name.
+[MIT](LICENSE), copyright [ThriveDesk](https://github.com/thrivedesk). Free for any use, commercial included. The licence
+covers the code, not the Tashfin name.

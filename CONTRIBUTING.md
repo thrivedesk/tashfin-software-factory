@@ -48,9 +48,11 @@ bun run ci               # both, from a frozen install: what CI runs
 bun src/cli.ts --help    # the CLI from your checkout
 ```
 
-Run `bun run ci` before pushing; it runs the same steps as CI (type check and every test). A maintainer cuts a
-release by tagging `v<version>`, then `bun run release` (local CI and the tarball in `dist/`) and
-`bun run release --publish` (the GitHub release with the tarball attached).
+Run `bun run ci` before pushing; it runs the same steps as CI (type check and every test). CI runs on macOS and Linux for
+every push to `main` and every pull request. A maintainer cuts a release by pushing a tag `v<version>` (the version in
+`package.json`, with its CHANGELOG section): the release workflow runs the checks, packs the CLI, signs a build
+provenance attestation and publishes the GitHub release. `bun run release` does the same steps locally, without
+publishing.
 
 The suites are listed in [tests/README.md](tests/README.md). A run against a real agent session spends usage and is
 done by hand on a scratch copy of an example.

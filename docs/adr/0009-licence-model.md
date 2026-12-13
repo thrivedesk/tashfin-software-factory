@@ -17,5 +17,5 @@ MIT for the whole repository: the core, the plugin, the docs and the examples.
 
 - Tashfin is open source; anyone may use it commercially for free.
 - Contributions are inbound = outbound under MIT; no CLA.
-- The licence does not cover the name; trademark questions are the maintainer's.
+- The licence does not cover the name; trademark questions are ThriveDesk's.
 - Any revenue comes from around the code (support, hosting, services), not from licensing.

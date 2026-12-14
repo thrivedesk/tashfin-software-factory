@@ -10,17 +10,18 @@ Checked in December 2026. These tools change often; check them before you rely o
 
 | Kind | Examples | What they are good at |
 |---|---|---|
-| Planning frameworks | BMAD Method, Spec Kit, Kiro, superpowers, Taskmaster | Agents turn an idea into a PRD, a design and a task list, with a person in the loop |
-| Open-source factories and orchestrators | Archon, Archon Software Factory, Agent Orchestrator, Gas Town, OpenAI Symphony | Take work items, a tracker or a workflow and run agents on them locally or on a server, up to a merged change |
-| Hosted factories | Factory Missions, Mastra Factory, Warp Factories | Plan and build features in the vendor's cloud (Mastra and Factory can also run elsewhere), with a person approving |
-| Agent platforms and cloud agents | OpenHands, Devin, GitHub Copilot coding agent, OpenAI Codex cloud, Google Jules | An agent with a sandbox takes an issue to a pull request |
+| Planning frameworks | BMAD Method, Spec Kit, Kiro, superpowers, Taskmaster | Agents turn an idea into a PRD, a design and a task list; several also run the whole plan, checking their own work |
+| Open-source factories and orchestrators | Archon, Archon Software Factory, BMad Loop, Agent Orchestrator, Gas Town, OpenAI Symphony | Take work items, a tracker or a workflow and run agents on them locally or on a server, up to a merged change |
+| Hosted factories | Factory Missions, Mastra Factory, Warp Factories | Plan and build features, with a person approving the plan; Mastra and Warp in the cloud or self-hosted, Factory Missions from your machine by default |
+| Agent platforms and cloud agents | OpenHands, Devin, GitHub Copilot cloud agent, OpenAI Codex cloud, Google Jules | An agent with a sandbox takes an issue to a pull request |
 | Session managers | Claude Squad, Conductor, Vibe Kanban, Orca | Run several agent sessions side by side in worktrees, with a person steering |
 | Claude Code itself | Agent view, workflows, `/goal`, Claude Ship | Several sessions, multi-agent workflows, goal-driven runs and pull request review, inside the tool you already use |
 
 These are good tools, and several of them overlap with Tashfin more than this page used to say. Planning frameworks
 write the plan; several factories also triage and plan (Archon Software Factory takes PRDs and epics, Factory
-Missions plans milestones before any code). Archon and Beads track dependencies. Archon pauses at usage limits and
-has a merge gate on the review verdict and CI at the head commit.
+Missions plans milestones before any code). Archon and Beads track dependencies. Archon and BMad Loop wait out usage
+limits and resume. Archon has a merge gate on the review verdict and CI at the pull request head, and BMad Loop
+re-runs your checks on the caught-up branch before it lands.
 
 ## The question Tashfin answers
 
@@ -31,24 +32,28 @@ that runs locally:
 
 0. **The plan is part of the factory.** A product owner agent and a CTO agent turn your goal into a PRD, an
    architecture and a plan with dependencies and milestones, with your approval at two checkpoints. Then the queue
-   builds that plan unattended. Planning frameworks stop at the plan; most factories start from issues you wrote.
+   builds that plan unattended. Planning frameworks plan in one tool and, when they run the plan, let the agent check
+   its own work; most factories start from issues you wrote.
 1. **The launcher re-checks the commit that lands, locally.** It merges the latest `main`, re-runs every check
    itself on that exact commit, and needs a review verdict for it. This needs no hosted CI, which suits solo
-   developers and repositories without CI minutes. Archon's `ci: none` mode is the closest equivalent we know of.
+   developers and repositories without CI minutes. BMad Loop is the closest equivalent we know of: it re-verifies a
+   candidate on the latest target, by default when the target moved. Tashfin re-runs every check, without caches,
+   for every landing.
 2. **A guard against weakened checks.** Protected paths are common elsewhere. Tashfin also rejects skipped tests,
    silenced lints, loosened config and CI edits before they can turn red into green. We have not seen that kind of
    pattern check in the other tools.
 3. **One session per task.** Fix rounds keep their context, from the first line to the last review round.
 4. **Review is part of the flow, tiered by risk.** One combined reviewer for normal tasks, specialist lenses and a
-   synthesizer for risky ones.
+   synthesizer for risky ones. Archon's review also picks its lenses by risk.
 5. **Lanes for Docker Compose-heavy projects on one machine.** Each lane has its own worktree, port block, compose
    project and warm build cache. Disk rules decide whether another lane may start, and each lane's builds get an even
-   share of the CPUs. Session managers stop at worktrees.
+   share of the CPUs. Session managers stop at worktrees and, in Conductor's case, a port range.
 6. **Built for unattended hours.** When a usage limit stops the agent, the launcher waits and resumes the same
-   session, also in headless `claude -p` runs where Claude Code itself does not wait. Timeouts everywhere, and a
+   session, also in headless `claude -p` runs where Claude Code itself does not wait. Archon, BMad Loop and Conductor
+   also wait out usage limits. Timeouts everywhere, and a
    watchdog that restarts a stalled queue while the dashboard runs.
-7. **Measured.** Time per phase and per check for every run. Tashfin has built several complete products this way,
-   one of them with more than 170 tasks landed. Other projects report larger numbers; ours is a modest record.
+7. **Measured.** Time per phase and per check for every run. Tashfin has built two products this way, with 237
+   tasks landed between them, 192 on one of them. Other projects report larger numbers; ours is a modest record.
 
 ## Why not Claude Code's built-ins plus superpowers?
 

@@ -177,7 +177,8 @@ Read [How it works](docs/how-it-works.md) for each step, and the [glossary](docs
 "Software factory" is already a crowded name (Factory AI, Mastra Factory, Warp Factories, Archon Software Factory)
 and a crowded space: workflow engines such as Archon, planning frameworks such as BMAD and Spec Kit, agent platforms
 such as OpenHands, parallel-session managers, and the vendors' own cloud agents. Several of them now cover parts of
-what Tashfin does: dependencies between tasks, merge gates, pausing at usage limits.
+what Tashfin does: dependencies between tasks, running a plan unattended, merge gates, waiting out usage limits, and
+(BMad Loop) re-running your checks on the caught-up branch before landing.
 
 Tashfin's focus is one question: **how do I get a whole written plan to `main`, unattended, on my own machine,
 without trusting the agent's word?** The parts that answer it, together in one open-source tool:
@@ -232,7 +233,7 @@ exists. There are prompts for an existing codebase and for adding work to a runn
 ```bash
 # Claude Code
 /plugin marketplace add thrivedesk/tashfin-software-factory
-/plugin install tashfin@tashfin
+/plugin install tashfin@thrivedesk
 
 # the CLI the queue runs on (Bun 1.3+): the GitHub release tarball, or a checkout with bun install && bun link
 bun add -g https://github.com/thrivedesk/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz
@@ -289,8 +290,7 @@ A live view on `http://127.0.0.1:7777`:
 
 ## Where it comes from
 
-Tashfin has already built **several complete products**, with the planning team writing the plan and the queue
-building it. On one of them, a Rust + TypeScript SaaS with a web app, background workers, two databases
+Tashfin has already built **two products**, with the planning team writing the plan and the queue building it. On one of them, a Rust + TypeScript SaaS with a web app, background workers, two databases
 and end-to-end tests on Docker Compose, it landed **more than 170 tasks between 2026-11-13 and 2026-12-07**, most of
 them unattended, each through the full check-and-review flow. Measured over those runs, time splits roughly **54%
 building, 34% review and fixes, 11% the launcher's final check**.

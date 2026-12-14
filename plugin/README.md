@@ -4,7 +4,7 @@ The agents and skills a project gets when it installs Tashfin.
 
 ```bash
 /plugin marketplace add thrivedesk/tashfin-software-factory
-/plugin install tashfin@tashfin
+/plugin install tashfin@thrivedesk
 ```
 
 | Kind | Name | Job |

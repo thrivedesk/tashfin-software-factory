@@ -7,6 +7,19 @@ or configuration; the changelog says how to move over. Patch releases (0.1.1) on
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin marketplace is now called `thrivedesk`, so the plugin installs with `/plugin install tashfin@thrivedesk`.
+  If you added the marketplace under 0.1.0, remove it with `/plugin marketplace remove tashfin`, then add it again
+  with `/plugin marketplace add thrivedesk/tashfin-software-factory`.
+- The comparison, the README and "Why another software factory?" are checked again against each tool's own docs
+  (2026-12-14): BMad Loop is added as one of the closest tools, and claims that other tools have since made untrue
+  are corrected.
+
+### Added
+
+- `site/`: the project's website, a static page with no build step.
+
 ## [0.1.0] - 2026-12-13
 
 The first public release.

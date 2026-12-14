@@ -14,7 +14,7 @@ queue starts building.
 ```bash
 # in Claude Code
 /plugin marketplace add thrivedesk/tashfin-software-factory
-/plugin install tashfin@tashfin
+/plugin install tashfin@thrivedesk
 
 # the CLI the queue runs on (Bun 1.3 or later): the GitHub release tarball, or a checkout (bun install && bun link)
 bun add -g https://github.com/thrivedesk/tashfin-software-factory/releases/download/v0.1.0/tashfin-0.1.0.tgz

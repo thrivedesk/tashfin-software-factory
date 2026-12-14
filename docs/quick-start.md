@@ -40,7 +40,7 @@ Tashfin for you:
 
 ```text
 /plugin marketplace add thrivedesk/tashfin-software-factory
-/plugin install tashfin@tashfin
+/plugin install tashfin@thrivedesk
 ```
 
 From a tarball, point the marketplace at the unpacked package instead (it holds the plugin in `plugin/`):
